@@ -45,11 +45,17 @@ jobs:
       - name: Verify installation on the disposable Windows runner
         run: |
           $installer = (Get-Item "dist/doubao/Orca-Doubao-*-x64.exe").FullName
-          $root = Join-Path $env:RUNNER_TEMP 'orca-install-smoke'
-          $process = Start-Process -FilePath $installer -ArgumentList @('/S',"/D=$root") -PassThru -WindowStyle Hidden
+          $root = Join-Path $env:LOCALAPPDATA 'Programs/orca-doubao'
+          $official = Join-Path $env:LOCALAPPDATA 'Programs/orca'
+          if ((Test-Path $official) -or (Test-Path $root)) { throw 'Expected a clean installer test environment' }
+          $process = Start-Process -FilePath $installer -ArgumentList '/S' -PassThru -WindowStyle Hidden
           if (!$process.WaitForExit(180000) -or $process.ExitCode -ne 0) { throw 'Installer failed' }
+          if (Test-Path $official) { throw 'Installer touched the upstream application directory' }
+          $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Orca Doubao.lnk'
+          $target = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcut).TargetPath
+          if ($target -ne [IO.Path]::GetFullPath("$root/OrcaDoubao.exe")) { throw 'Incorrect Start menu shortcut' }
           $pkg = Get-Content -Encoding utf8 -Raw "$root/resources/app/package.json" | ConvertFrom-Json
-          if ($pkg.version -ne $env:ORCA_PERSONAL_VERSION -or $pkg.orcaPersonalEdition -ne $true) { throw 'Installed metadata mismatch' }
+          if ($pkg.version -ne $env:ORCA_PERSONAL_VERSION -or $pkg.name -ne 'orca-doubao' -or $pkg.orcaPersonalEdition -ne $true) { throw 'Installed metadata mismatch' }
           if (!(Test-Path "$root/OrcaDoubao.exe") -or !(Test-Path "$root/resources/bin/orca.exe")) { throw 'Application or CLI missing' }
           if (!(Select-String -SimpleMatch 'https://github.com/Chenmo0414/orca/releases/latest/download/' -Quiet -Path "$root/resources/app-update.yml")) { throw 'Unexpected update provider' }
       - uses: actions/upload-artifact@v4

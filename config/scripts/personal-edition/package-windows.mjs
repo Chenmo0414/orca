@@ -61,6 +61,7 @@ const resources = join(standalone, 'resources')
 const pkg = join(resources, 'app', 'package.json')
 const metadata = JSON.parse(readFileSync(pkg, 'utf8'))
 metadata.version = version
+metadata.name = 'orca-doubao'
 metadata.orcaPersonalChannel = 'doubao-windows'
 writeFileSync(pkg, `${JSON.stringify(metadata, null, 2)}\n`)
 writeFileSync(
@@ -78,17 +79,28 @@ await build({
   targets: Platform.WINDOWS.createTarget('nsis', Arch.x64),
   prepackaged: standalone,
   publish: 'never',
+  effectiveOptionComputed: ([defines]) => {
+    if (
+      defines.APP_FILENAME !== 'orca-doubao' ||
+      defines.PRODUCT_FILENAME !== 'OrcaDoubao' ||
+      defines.APP_ID !== 'com.chenmo0414.orca-doubao'
+    ) {
+      throw new Error('Refusing a Windows installer without an isolated application directory')
+    }
+    return false
+  },
   config: {
     extends: null,
     appId: 'com.chenmo0414.orca-doubao',
     productName: 'Orca Doubao',
-    extraMetadata: { version },
+    extraMetadata: { name: 'orca-doubao', version },
     artifactName: file,
     directories: { output },
     win: { executableName: 'OrcaDoubao', icon: 'resources/build/icon.ico' },
     nsis: {
       oneClick: true,
       perMachine: false,
+      shortcutName: 'Orca Doubao',
       allowElevation: false,
       differentialPackage: true,
       deleteAppDataOnUninstall: false
