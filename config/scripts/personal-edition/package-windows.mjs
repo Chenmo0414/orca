@@ -11,6 +11,7 @@ import {
 } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { build, Platform, Arch } from 'electron-builder'
+import { brandWindowsExecutable } from './brand-windows-executable.mjs'
 
 const [root, version] = process.argv.slice(2)
 if (process.platform !== 'win32' || !/^\d+\.\d+\.\d+-personal\.\d+$/.test(version)) {
@@ -57,11 +58,15 @@ cpSync(source, standalone, {
   filter: (file) => file !== join(source, 'SHA256SUMS.txt')
 })
 renameSync(join(standalone, 'OrcaPersonal.exe'), join(standalone, 'OrcaDoubao.exe'))
+await brandWindowsExecutable(join(standalone, 'OrcaDoubao.exe'), version)
 const resources = join(standalone, 'resources')
 const pkg = join(resources, 'app', 'package.json')
 const metadata = JSON.parse(readFileSync(pkg, 'utf8'))
 metadata.version = version
 metadata.name = 'orca-doubao'
+metadata.productName = 'Orca Doubao'
+metadata.main = './desktop-entry.cjs'
+cpSync(join(import.meta.dirname, 'desktop-entry.cjs'), join(resources, 'app', 'desktop-entry.cjs'))
 metadata.orcaPersonalChannel = 'doubao-windows'
 writeFileSync(pkg, `${JSON.stringify(metadata, null, 2)}\n`)
 writeFileSync(
@@ -98,6 +103,8 @@ await build({
     directories: { output },
     win: { executableName: 'OrcaDoubao', icon: 'resources/build/icon.ico' },
     nsis: {
+      installerIcon: 'resources/build/icon.ico',
+      uninstallerIcon: 'resources/build/icon.ico',
       oneClick: true,
       perMachine: false,
       shortcutName: 'Orca Doubao',

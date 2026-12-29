@@ -4,7 +4,7 @@
 
 1. 安装并登录 [豆包 CLI](https://www.npmjs.com/package/@bytedance/doubao-cli)。原生聊天需要 2.38.2 或更高版本，自动模式需要 2.40.0 或更高版本。
 2. 从 [本分叉的发布页](https://github.com/Chenmo0414/orca/releases/latest) 下载 Windows x64 的 `Orca-Doubao-…-x64.exe`。安装包未做 Windows 代码签名，安装前请核对 `SHA256SUMS.txt`。
-3. 以后在程序内检查更新，下载完成后空闲时选择重启安装。个人版默认使用独立数据目录。已有托管版请保持原启动入口，勿用安装程序覆盖运行目录。
+3. 以后在程序内检查更新，下载完成后空闲时选择重启安装。首次安装默认使用独立数据目录。已注册托管入口的电脑双击启动时沿用原会话、Bot 和自动化，由原守护程序负责升级。要单独打开安装版，可用命令行参数 `--orca-independent`。请勿用安装程序覆盖托管版目录。
 
 [Windows 自动构建](https://github.com/Chenmo0414/orca/actions/workflows/doubao-windows.yml) 在发布分支有新提交时运行，生成安装包、差分文件、更新清单和托管验证用 ZIP。归档不含用户数据。托管版仍需通过本地备份、在途任务和兼容性检查，手机协议变化时还需要真机复验。
 

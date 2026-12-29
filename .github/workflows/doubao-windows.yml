@@ -57,6 +57,10 @@ jobs:
           $pkg = Get-Content -Encoding utf8 -Raw "$root/resources/app/package.json" | ConvertFrom-Json
           if ($pkg.version -ne $env:ORCA_PERSONAL_VERSION -or $pkg.name -ne 'orca-doubao' -or $pkg.orcaPersonalEdition -ne $true) { throw 'Installed metadata mismatch' }
           if (!(Test-Path "$root/OrcaDoubao.exe") -or !(Test-Path "$root/resources/bin/orca.exe")) { throw 'Application or CLI missing' }
+          if ($pkg.main -ne './desktop-entry.cjs' -or !(Test-Path "$root/resources/app/desktop-entry.cjs")) { throw 'Managed desktop entry missing' }
+          if ((Get-Item "$root/OrcaDoubao.exe").VersionInfo.ProductName -ne 'Orca Doubao') { throw 'Incorrect executable branding' }
+          node --input-type=module -e 'import {verifyWindowsIcon} from "./config/scripts/personal-edition/brand-windows-executable.mjs";verifyWindowsIcon(process.argv[1])' "$root/OrcaDoubao.exe"
+          if ($LASTEXITCODE) { throw 'Missing embedded application icon' }
           if (!(Select-String -SimpleMatch 'https://github.com/Chenmo0414/orca/releases/latest/download/' -Quiet -Path "$root/resources/app-update.yml")) { throw 'Unexpected update provider' }
       - uses: actions/upload-artifact@v4
         with:
@@ -96,5 +100,5 @@ jobs:
           test -s "Orca-Doubao-$version-x64.exe.blockmap"
           test -s "Orca-Personal-$version-x64.zip"
           test "$(gh api "repos/$GH_REPO/git/ref/heads/codex/doubao-windows" --jq .object.sha)" = "$GITHUB_SHA"
-          gh release create "v$version" --target "$GITHUB_SHA" --draft --title "Orca 豆包版 $version · Windows x64" --notes "基于上游 Orca 的社区分叉，主要增加豆包 CLI 支持，包括终端 Worker、ACP 对话、模型选择和历史会话续接。请自行安装并登录豆包 CLI。首次安装请下载 Orca-Doubao 开头的 EXE，之后可在应用内检查和下载更新，空闲时重启安装。Windows 安装包未做 Authenticode 签名，请核对 SHA256SUMS.txt。ZIP 仅供独立托管环境验证，不要覆盖正在运行的目录。非官方发行版，手机真机兼容性需单独验证。" ./*
+          gh release create "v$version" --target "$GITHUB_SHA" --draft --title "Orca 豆包版 $version · Windows x64" --notes "基于上游 Orca 的社区分叉，主要增加豆包 CLI 支持，包括终端 Worker、ACP 对话、模型选择和历史会话续接。请自行安装并登录豆包 CLI。Windows 程序使用 Orca 图标。安装版默认使用独立资料，已注册托管入口的电脑会回到原有会话、Bot 和自动化。首次安装请下载 Orca-Doubao 开头的 EXE，之后可在独立版内检查并下载更新，空闲时重启安装。Windows 安装包未做 Authenticode 签名，请核对 SHA256SUMS.txt。ZIP 仅供独立托管环境验证，不要覆盖正在运行的目录。非官方发行版，手机真机兼容性需单独验证。" ./*
           gh release edit "v$version" --draft=false --latest

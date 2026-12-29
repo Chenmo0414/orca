@@ -24,6 +24,7 @@ import {
 import { createRequire } from 'node:module'
 import { dirname, join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
+import { brandWindowsExecutable } from './brand-windows-executable.mjs'
 
 const require = createRequire(import.meta.url)
 
@@ -240,6 +241,7 @@ if (values.mode === 'electron-builder') {
   }
   // Ship resources/bin/orca.exe so ORCA_CLI_COMMAND resolves to a working bundled launcher.
   if (process.platform === 'win32') {
+    await brandWindowsExecutable(targetExe, values.version)
     run('node', ['config/scripts/native-build/windows/build-windows-cli-launcher.mjs'])
     const launcherSrc = join(repoRoot, 'native', 'windows-cli-launcher', '.build', 'orca.exe')
     if (!existsSync(launcherSrc)) {
