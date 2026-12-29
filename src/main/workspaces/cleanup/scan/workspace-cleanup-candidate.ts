@@ -51,6 +51,8 @@ export async function buildWorkspaceCleanupCandidate(args: {
   lockedByGit: boolean
   /** Its folder is in a WSL distro not known to run: nothing in it was read. */
   wslStopped?: boolean
+  /** Cleanup metadata was conflicting or unreadable; keep the row conservatively. */
+  metadataUnverified?: boolean
   scannedAt: number
   route: WorkspaceCleanupGitRoute
   prCache: PRCacheView<PRInfo>
@@ -89,6 +91,9 @@ export async function buildWorkspaceCleanupCandidate(args: {
   }
   if (args.wslStopped) {
     blockers.push('wsl-stopped')
+  }
+  if (args.metadataUnverified) {
+    blockers.push('git-status-error')
   }
   if (worktree.isPinned) {
     blockers.push('pinned')

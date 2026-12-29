@@ -4,6 +4,7 @@
 // bots', and keeps on disk how far it has announced.
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { resolvePersonalSharedTakeoverTarget } from '#shared/app-lifecycle/identity/personal-edition'
 import {
   accessRequestPerson,
   botAccessRequestNoticeId
@@ -251,7 +252,7 @@ export function createBotAccessRequestWatch(deps: BotAccessWatchDeps) {
 }
 
 export function botAccessSeenFile(userDataPath: string): BotAccessSeenStore {
-  const path = join(userDataPath, SEEN_FILE)
+  const path = join(resolvePersonalSharedTakeoverTarget(userDataPath), SEEN_FILE)
   return {
     read: () => {
       if (!existsSync(path)) {

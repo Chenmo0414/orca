@@ -13,6 +13,7 @@ import { journalOpenRefusalError } from '../replay/journal-open-failure'
 import { JournalCheckpointOwner } from './journal-checkpoint-owner'
 import { readJournalSessionEpoch } from '../durable-rows/journal-row-table'
 import { AgentSessionJournalError } from '../writing/journal-write-guards'
+import { resolvePersonalSharedTarget } from '#shared/app-lifecycle/identity/personal-edition'
 
 const JOURNAL_DATABASE_FILE = 'agent-session-journal.db'
 
@@ -21,7 +22,7 @@ export function journalDatabasePath(stateDirectory: string): string {
 }
 
 export function journalDomainDatabasePath(stateDirectory: string): string {
-  return join(stateDirectory, 'agent-session-domain.db')
+  return join(resolvePersonalSharedTarget(stateDirectory), 'agent-session-domain.db')
 }
 
 /** The Orca version that copied this profile; its original journal stays until a later version runs. */

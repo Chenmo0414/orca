@@ -1,6 +1,11 @@
 import { createHash } from 'node:crypto'
 import path from 'node:path'
 import type { AppIdentity } from '../../../shared/app-lifecycle/identity/app-identity'
+import {
+  PERSONAL_EDITION_APP_ID,
+  PERSONAL_EDITION_APP_NAME,
+  isPersonalEdition
+} from '#shared/app-lifecycle/identity/personal-edition'
 
 const BASE_APP_NAME = 'Orca'
 const BASE_APP_USER_MODEL_ID = 'com.stablyai.orca'
@@ -12,9 +17,9 @@ export type DevInstanceIdentity = AppIdentity & {
   appName: string
 }
 
-/** Electron fixes the Keychain service before ready. Rename dev only; packaged forks must retain their CFBundleName-derived encryption keys. */
+/** Electron fixes the Keychain service before ready. Rename dev or personal builds only; packaged forks must retain their CFBundleName-derived encryption keys. */
 export function shouldApplyPreReadyAppName(identity: Pick<AppIdentity, 'isDev'>): boolean {
-  return identity.isDev
+  return identity.isDev || isPersonalEdition()
 }
 
 function cleanEnvValue(value: string | undefined): string | null {
@@ -54,6 +59,21 @@ export function getDevInstanceIdentity(
   isDev: boolean,
   env: NodeJS.ProcessEnv = process.env
 ): DevInstanceIdentity {
+  if (isPersonalEdition(env)) {
+    const label = cleanEnvValue(env.ORCA_DEV_INSTANCE_LABEL) ?? 'personal'
+    const title = cleanEnvValue(env.ORCA_DEV_DOCK_TITLE) ?? PERSONAL_EDITION_APP_NAME
+    return {
+      name: title,
+      appName: PERSONAL_EDITION_APP_NAME,
+      isDev,
+      devLabel: label,
+      devBranch: cleanEnvValue(env.ORCA_DEV_BRANCH),
+      devWorktreeName: cleanEnvValue(env.ORCA_DEV_WORKTREE_NAME),
+      devRepoRoot: cleanEnvValue(env.ORCA_DEV_REPO_ROOT),
+      dockBadgeLabel: 'P',
+      appUserModelId: PERSONAL_EDITION_APP_ID
+    }
+  }
   if (!isDev) {
     return {
       name: BASE_APP_NAME,

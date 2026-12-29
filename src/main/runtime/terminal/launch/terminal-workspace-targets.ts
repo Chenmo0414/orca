@@ -19,7 +19,7 @@ import { resolveCreatedWorktreeTerminalTarget } from './runtime-created-worktree
 import { triggerWorktreeLaunchPushTargetMaterialization } from './runtime-terminal-spawn-push-target-materialization'
 import type { ResolvedTerminalWorkspaceLaunchTarget } from './terminal-workspace-launch-target'
 
-type LaunchOptions = { wslUserAct?: boolean; readOnly?: boolean }
+type LaunchOptions = { wslUserAct?: boolean; readOnly?: boolean; requiredHostId?: ExecutionHostId }
 
 export type TerminalWorkspaceTargetSources = {
   getStore(): RuntimeStore | null
@@ -120,7 +120,10 @@ export class TerminalWorkspaceTargets {
     const worktree =
       resolvedWorktree ??
       resolveCreatedWorktreeTerminalTarget(this.sources.getStore(), selector, createdWorktree) ??
-      (await this.sources.resolveGitWorktree(launchTargetGitSelector(selector) ?? selector))
+      (await this.sources.resolveGitWorktree(
+        launchTargetGitSelector(selector) ?? selector,
+        options.requiredHostId
+      ))
     return this.worktreeTarget(worktree, options)
   }
 

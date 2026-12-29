@@ -244,6 +244,7 @@ export class RuntimeOrchestrationPart implements RuntimeOrchestration {
   getTerminalOrchestrationCliTarget(handle: string): OrchestrationCliTarget {
     const { host, records } = this.deps
     return resolveRuntimeTerminalOrchestrationCliTarget(handle, {
+      workerAgent: (party) => this.deps.host.service.orchestrationSenderNames.liveAgentOf(party),
       resolvePtyId: (h) =>
         records().getTerminalPtyIdForHandle(h) ?? records().resolveLeafForHandle(h)?.ptyId,
       getPty: (ptyId) => records().ptysById.get(ptyId),

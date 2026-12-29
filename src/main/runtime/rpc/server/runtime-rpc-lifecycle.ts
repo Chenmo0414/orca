@@ -28,6 +28,7 @@ import type { WebSocketListener } from './websocket-listener'
 
 type RuntimeRpcLifecycleOptions = {
   userDataPath: string
+  pairingUserDataPath?: string
   pid: number
   platform: NodeJS.Platform
   enableWebSocket: boolean
@@ -105,7 +106,9 @@ export class RuntimeRpcLifecycle {
         host.runtime.notifyBotShareHostKeyReady()
         // Phone credential removals a quit left queued go to Orca Cloud again.
         void host.phoneCredentials.drain()
-        host.identity.publishDescriptor(await loadHostDescriptor(options.userDataPath))
+        host.identity.publishDescriptor(
+          await loadHostDescriptor(options.pairingUserDataPath ?? options.userDataPath)
+        )
         try {
           const { transport, endpoint } = await host.listener.start(pairingIdentity.deviceRegistry)
           host.listener.rememberStartedPort(transport)

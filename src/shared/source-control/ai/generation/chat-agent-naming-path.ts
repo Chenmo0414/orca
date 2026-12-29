@@ -6,6 +6,7 @@ export type ChatAgentNamingPath = 'skipped' | 'native' | 'cli'
 // These save every CLI run, so a naming run would sit in the user's own history.
 const SKIPPED = new Set([
   'copilot',
+  'doubao',
   'kimi',
   'cursor',
   'hermes',

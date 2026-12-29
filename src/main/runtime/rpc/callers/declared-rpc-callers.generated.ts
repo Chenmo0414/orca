@@ -2398,6 +2398,10 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
   'plugins.update': { phone: 'refused', teammate: 'refused' },
   'preflight.agentModels': { phone: 'refused', teammate: { class: 'scoped', hostWindow: 'none' } },
   'preflight.check': { phone: 'execution-host', teammate: 'refused' },
+  'preflight.checkDoubaoSignIn': {
+    phone: 'execution-host',
+    teammate: { class: 'scoped', hostWindow: 'none' }
+  },
   'preflight.detectAgents': {
     phone: 'execution-host',
     teammate: { class: 'scoped', hostWindow: 'none' }

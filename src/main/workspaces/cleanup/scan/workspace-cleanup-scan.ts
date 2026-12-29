@@ -268,6 +268,7 @@ async function scanLocalRepoWorkspaces(
         worktree: worktreeWithActivity,
         lockedByGit,
         wslStopped,
+        metadataUnverified: discovered.metadataIssues?.has(worktreeWithActivity.id) ?? false,
         scannedAt,
         route,
         prCache,

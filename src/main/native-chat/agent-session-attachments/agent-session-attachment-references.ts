@@ -11,6 +11,7 @@ import type {
   AgentJournalStatusItem,
   AgentJournalToolCallItem
 } from '../../../shared/agent-session/journal/agent-session-journal-types'
+import { resolvePersonalSharedTarget } from '#shared/app-lifecycle/identity/personal-edition'
 
 /** Items that name store uploads: messages, tool calls' images and app snapshots, answers' files, sent files. */
 export type AgentSessionAttachmentReferrer =
@@ -52,7 +53,7 @@ export function isAgentSessionAttachmentPartFile(name: string): boolean {
 }
 
 export function agentSessionAttachmentStoreRoot(stateDirectory: string): string {
-  return join(stateDirectory, AGENT_SESSION_ATTACHMENTS_DIR_NAME)
+  return join(resolvePersonalSharedTarget(stateDirectory), AGENT_SESSION_ATTACHMENTS_DIR_NAME)
 }
 
 export function isAgentSessionAttachmentUploadId(value: string): boolean {

@@ -1,10 +1,11 @@
 import { copyFileSync, existsSync, rmSync } from 'node:fs'
 import { readdir } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
+import { resolvePersonalSharedTakeoverTarget } from '#shared/app-lifecycle/identity/personal-edition'
 
 /** The desktop's orchestration database inside a profile's userData directory. */
 export function orchestrationDbFile(userDataPath: string): string {
-  return join(userDataPath, 'orchestration.db')
+  return join(resolvePersonalSharedTakeoverTarget(userDataPath), 'orchestration.db')
 }
 
 const recoveryPrefix = (dbPath: string): string => `${dbPath}.corrupt-`

@@ -10,6 +10,7 @@ import { profileStateAccessMachineIdentity } from '../../../persistence/profile-
 import { withFileTransactionLock } from '../../../filesystem/file-transaction-lock'
 import type { RuntimeSourceStamp } from '#shared/remote-runtime/host-catalog/runtime-source-env'
 import { isFileMissing } from '#shared/errors/errno-code'
+import { resolvePersonalSharedTakeoverTarget } from '#shared/app-lifecycle/identity/personal-edition'
 
 export const HOST_INSTALLATION_FILENAME = 'host-installation.json'
 const MAX_INSTALLATION_FILE_BYTES = 4 * 1024
@@ -50,9 +51,10 @@ async function readInstallation(filePath: string): Promise<InstallationRead> {
 export async function readExistingHostInstallationId(
   userDataPath: string
 ): Promise<string | undefined> {
+  const effectiveDir = resolvePersonalSharedTakeoverTarget(userDataPath)
   try {
-    const current = await readInstallation(join(userDataPath, HOST_INSTALLATION_FILENAME))
-    return current.kind === 'valid' ? known(userDataPath, current.installationId) : undefined
+    const current = await readInstallation(join(effectiveDir, HOST_INSTALLATION_FILENAME))
+    return current.kind === 'valid' ? known(effectiveDir, current.installationId) : undefined
   } catch {
     return undefined
   }
@@ -64,7 +66,7 @@ const knownInstallationIds = new Map<string, string>()
 /** The profile's identity if this process already read or created it; never touches the disk, for a
  *  request whose timing must not shift. */
 export function knownHostInstallationId(userDataPath: string): string | undefined {
-  return knownInstallationIds.get(userDataPath)
+  return knownInstallationIds.get(resolvePersonalSharedTakeoverTarget(userDataPath))
 }
 
 function known(userDataPath: string, installationId: string): string {
@@ -73,16 +75,17 @@ function known(userDataPath: string, installationId: string): string {
 }
 
 export async function loadOrCreateHostInstallationId(userDataPath: string): Promise<string> {
-  const filePath = join(userDataPath, HOST_INSTALLATION_FILENAME)
+  const effectiveDir = resolvePersonalSharedTakeoverTarget(userDataPath)
+  const filePath = join(effectiveDir, HOST_INSTALLATION_FILENAME)
   const current = await readInstallation(filePath)
   if (current.kind === 'valid') {
-    return known(userDataPath, current.installationId)
+    return known(effectiveDir, current.installationId)
   }
   // Decide only after any racing creator/repairer publishes.
   return await withFileTransactionLock(filePath, async () => {
     const locked = await readInstallation(filePath)
     if (locked.kind === 'valid') {
-      return known(userDataPath, locked.installationId)
+      return known(effectiveDir, locked.installationId)
     }
     const installationId = randomUUID()
     const draftPath = `${filePath}.${installationId}.draft`
@@ -92,7 +95,7 @@ export async function loadOrCreateHostInstallationId(userDataPath: string): Prom
     } finally {
       await rm(draftPath, { force: true })
     }
-    return known(userDataPath, installationId)
+    return known(effectiveDir, installationId)
   })
 }
 
@@ -111,9 +114,10 @@ export async function loadHostDescriptor(
   userDataPath: string,
   readMachineIdentity: () => string | null = profileStateAccessMachineIdentity
 ): Promise<RuntimeHostDescriptor | null> {
+  const effectiveDir = resolvePersonalSharedTakeoverTarget(userDataPath)
   let installationId: string
   try {
-    installationId = await loadOrCreateHostInstallationId(userDataPath)
+    installationId = await loadOrCreateHostInstallationId(effectiveDir)
   } catch (error) {
     console.warn('[runtime] Host descriptor unavailable:', error)
     return null
@@ -122,7 +126,7 @@ export async function loadHostDescriptor(
   return machineIdentity
     ? {
         installationId,
-        machineBinding: computeHostMachineBinding(installationId, machineIdentity, userDataPath)
+        machineBinding: computeHostMachineBinding(installationId, machineIdentity, effectiveDir)
       }
     : { installationId }
 }

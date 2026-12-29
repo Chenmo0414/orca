@@ -2,11 +2,12 @@ import type { FolderWorkspace } from '#shared/folder-workspaces/folder-workspace
 import type { Worktree } from '#shared/worktree/types'
 import type { TerminalWorkspaceLaunchScope } from '../../orchestration/terminal-authority/structured-sessions/runtime-legacy-worker-terminal-recovery-types'
 import type { ResolvedWorktree } from '../../workspaces/catalog/runtime-worktree-path-identity'
+import type { ExecutionHostId } from '#shared/execution-host/execution-host'
 
 export type ResolveTerminalLaunchScope = (
   selector: string,
   createdWorktree?: Worktree,
-  options?: { wslUserAct?: boolean; readOnly?: boolean },
+  options?: { wslUserAct?: boolean; readOnly?: boolean; requiredHostId?: ExecutionHostId },
   resolvedWorktree?: ResolvedWorktree,
   resolvedFolder?: FolderWorkspace
 ) => Promise<TerminalWorkspaceLaunchScope>

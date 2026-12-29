@@ -1,3 +1,5 @@
+import { isPersonalEdition } from '#shared/app-lifecycle/identity/personal-edition'
+import { hasAutomaticInstallBlockingWork } from '../lifecycle/automatic-install-blocking-work'
 import type { InstallReadiness, QuitAndInstallAdmission } from '#shared/updater/update-status-types'
 import type { UpdateCheckRun } from '../checks/update-check-run'
 import type { AvailableUpdate } from '../lifecycle/available-update'
@@ -46,7 +48,7 @@ export class InstallRequests {
   ): QuitAndInstallAdmission {
     const { feed, available, check, status, teamRules, handoff, preparation, quitTimeInstall } =
       this.updater
-    if (feed.isSelectingBuild) {
+    if (feed.isSelectingBuild || (isPersonalEdition() && hasAutomaticInstallBlockingWork())) {
       return { accepted: false, reason: 'busy' }
     }
     // The earlier admitted install owns the restart; refusing would abort its renderer preparation.
@@ -110,7 +112,11 @@ export class InstallRequests {
   /** Previews a manual restart without holding, aborting, or publishing status. */
   getInstallReadiness(expectedVersion?: string): InstallReadiness {
     const { feed, status, teamRules, handoff } = this.updater
-    if (feed.isSelectingBuild || handoff.isAdmitted) {
+    if (
+      feed.isSelectingBuild ||
+      handoff.isAdmitted ||
+      (isPersonalEdition() && hasAutomaticInstallBlockingWork())
+    ) {
       return { ok: false, reason: 'busy' }
     }
     const version = status.pendingInstallVersion()

@@ -1,3 +1,4 @@
+import { DOUBAO_SESSION_OPTION_CATALOG } from './catalog-providers/agent-session-option-catalog-doubao'
 import { DSH_LAUNCH_OPTION_CATALOG } from './catalog-providers/agent-session-option-catalog-dsh'
 import {
   OPENCODE_LAUNCH_OPTION_CATALOG,
@@ -35,6 +36,7 @@ const CATALOGS: AgentSessionOptionCatalogMap = {
   codex: CODEX_SESSION_OPTION_CATALOG,
   gemini: GEMINI_SESSION_OPTION_CATALOG,
   cursor: CURSOR_SESSION_OPTION_CATALOG,
+  doubao: DOUBAO_SESSION_OPTION_CATALOG,
   grok: GROK_SESSION_OPTION_CATALOG,
   muse: MUSE_SESSION_OPTION_CATALOG,
   omp: OMP_SESSION_OPTION_CATALOG

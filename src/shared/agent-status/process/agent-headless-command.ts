@@ -1,4 +1,5 @@
 import { isCodebuddyNonInteractiveCommand } from './codebuddy-headless-command'
+import { isDoubaoNonInteractiveCommand } from './doubao-headless-command'
 import { isQoderHeadlessCommand } from './qoder-headless-command'
 import { isAnteHeadlessOneShotCommand } from './ante-headless-command'
 import { isDshNonInteractiveCommand } from './dsh-launch-command'
@@ -27,6 +28,7 @@ const HEADLESS_ONE_SHOT_MATCHERS: Partial<
   openclaude: isOpenClaudeHeadlessCommand,
   codebuddy: isCodebuddyNonInteractiveCommand,
   trae: isPrintModeHeadlessOneShotCommand,
+  doubao: isDoubaoNonInteractiveCommand,
   'prime-agent': isPrimeAgentHeadlessOneShotCommand,
   'minimax-code': isMiniMaxCodeNonInteractiveCommand,
   ante: isAnteHeadlessOneShotCommand,

@@ -43,6 +43,9 @@ import type {
   UpdateInstallTrigger
 } from './updater-state'
 import { resolveWindowsUpdateInstallDirectory } from './windows-update-install-directory'
+import { isPersonalEdition } from '#shared/app-lifecycle/identity/personal-edition'
+
+import { PersonalUpdates } from './personal-updates'
 
 export type UpdaterSetupOptions = UpdateNudgeStore &
   UpdaterSettingsSource & {
@@ -57,6 +60,7 @@ export type UpdaterSetupOptions = UpdateNudgeStore &
 export class UpdaterSetup {
   private isInitialized = false
   private readonly updater = createUpdaterCollaborators()
+  private personal?: PersonalUpdates
   private readonly remote = new RemoteServerUpdates({
     ...this.updater,
     isUpdaterReady: () => this.isInitialized
@@ -67,18 +71,30 @@ export class UpdaterSetup {
   })
 
   checkForUpdates(): void {
+    if (isPersonalEdition()) {
+      return this.personal?.check(false)
+    }
     this.updater.checks.checkInBackground()
   }
 
   checkForUpdatesFromMenu(options?: UpdateCheckOptions): void {
+    if (isPersonalEdition()) {
+      return this.personal?.check(true)
+    }
     this.updater.checks.checkFromMenu(options)
   }
 
   downloadUpdate(automatic = false): void {
+    if (isPersonalEdition()) {
+      return this.personal?.download()
+    }
     this.updater.downloads.download(automatic)
   }
 
   applyAutomaticUpdatesSetting(): void {
+    if (isPersonalEdition()) {
+      return this.personal?.check(false)
+    }
     const { settings, status, schedule, results, monitors, downloads } = this.updater
     if (!settings.areBackgroundChecksEnabled()) {
       schedule.clear()
@@ -177,6 +193,9 @@ export class UpdaterSetup {
     channel: ReleaseChannel,
     options?: ReleaseBuildListOptions
   ): Promise<ReleaseBuild[]> {
+    if (isPersonalEdition()) {
+      return []
+    }
     return this.updater.chosenBuilds.list(channel, options)
   }
 
@@ -185,6 +204,9 @@ export class UpdaterSetup {
   }
 
   dismissAvailableUpdate(): void {
+    if (isPersonalEdition()) {
+      return this.personal?.dismiss()
+    }
     this.updater.chosenBuilds.dismiss()
   }
 
@@ -224,7 +246,10 @@ export class UpdaterSetup {
       })
     }
 
-    if (!app.isPackaged) {
+    if (app.isPackaged && isPersonalEdition() && !this.personal) {
+      this.personal = PersonalUpdates.connect(this.updater)
+    }
+    if (!app.isPackaged || isPersonalEdition()) {
       return
     }
 

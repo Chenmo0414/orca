@@ -37,6 +37,7 @@ export type RuntimeRpcParts = ReturnType<typeof createRuntimeRpcParts>
 export function createRuntimeRpcParts({
   runtime,
   userDataPath,
+  pairingUserDataPath,
   pid = process.pid,
   platform = process.platform,
   enableWebSocket = false,
@@ -53,6 +54,7 @@ export function createRuntimeRpcParts({
   fenceUntilCommitted = false,
   methods
 }: OrcaRuntimeRpcServerOptions) {
+  const pairingDataPath = pairingUserDataPath ?? userDataPath
   const registeredMethods = methods ?? EAGER_RPC_METHODS
   const lazyGroups = methods ? [] : DEFAULT_LAZY_RPC_METHOD_GROUPS
   const dispatcher = new RpcDispatcher({ runtime, methods: registeredMethods, lazyGroups })
@@ -95,6 +97,7 @@ export function createRuntimeRpcParts({
   const pairing = createPairingParts({
     runtime,
     userDataPath,
+    pairingUserDataPath: pairingDataPath,
     enableWebSocket,
     servesWebClient: Boolean(webClientRoot),
     transports,
@@ -129,7 +132,8 @@ export function createRuntimeRpcParts({
       pinnedBindHost: pinnedBindHost ?? null,
       networkSources: serveNetworkSources ?? null,
       webClientRoot,
-      userDataPath
+      userDataPath,
+      pairingUserDataPath: pairingDataPath
     },
     { identity, admission, sockets, transports, metadata }
   )
@@ -217,7 +221,14 @@ export function createRuntimeRpcParts({
 
   const sharingCutoff = new SharingCutoff({ sockets, phoneCredentials, runtime })
   const lifecycle = new RuntimeRpcLifecycle(
-    { userDataPath, pid, platform, enableWebSocket, keepaliveIntervalMs },
+    {
+      userDataPath,
+      pairingUserDataPath: pairingDataPath,
+      pid,
+      platform,
+      enableWebSocket,
+      keepaliveIntervalMs
+    },
     {
       runtime,
       localRequests,

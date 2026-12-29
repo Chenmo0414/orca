@@ -1,3 +1,8 @@
+import type { AgentSessionUnavailable } from '#shared/agent-session/failures/agent-session-availability'
+import type {
+  CommitMessageAgentCapability,
+  CommitMessageModelCapability
+} from '#shared/source-control/ai/generation/commit-message-agent-spec'
 import type { GitBlameResult } from '../../git/blame/git-blame-types'
 import type { GitCommitActionResult } from '../../git/commands/git-commit-action'
 import type { GitMutationInFlight } from '../../git/commands/git-mutation-in-flight'
@@ -53,6 +58,22 @@ export type RuntimeGeneratePullRequestFieldsResult =
 type Ok = { ok: true }
 type TaskFolderPushResult = { branch: string; remote: string; compareUrl: string | null }
 
+export type RuntimeDiscoverCommitMessageModelsResult =
+  | {
+      success: true
+      capability: CommitMessageAgentCapability
+      models: CommitMessageModelCapability[]
+      defaultModelId: string
+      /** Missing only when an older remote runtime produced the response. */
+      catalogOrigin?: 'probe' | 'spec'
+    }
+  | {
+      success: false
+      error: string
+      unavailable?: AgentSessionUnavailable
+      code?: 'capability_unsupported'
+    }
+
 export type GitRpcResults = {
   'git.abortMerge': Ok
   'git.abortRebase': Ok
@@ -80,6 +101,7 @@ export type GitRpcResults = {
   'git.fastForward': Ok & GitPullResult
   'git.fetch': Ok
   'git.forkSync': GitForkSyncResult
+  'git.discoverCommitMessageModels': RuntimeDiscoverCommitMessageModelsResult
   'git.generateCommitMessage': RuntimeGenerateCommitMessageResult
   'git.generatePullRequestFields': RuntimeGeneratePullRequestFieldsResult
   'git.history': GitHistoryResult

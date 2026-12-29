@@ -1,6 +1,7 @@
 // The work store's calls the bots DB worker answers, their async shape on the main side, and the
 // store's file. Each call is one request; each write is one statement or transaction in the worker.
 import { join } from 'node:path'
+import { resolvePersonalSharedTakeoverTarget } from '#shared/app-lifecycle/identity/personal-edition'
 import type { BotWorkStore } from './bot-work-store'
 
 export const BOT_WORK_OPS = [
@@ -27,7 +28,7 @@ export type BotWorkRemote = {
 }
 
 export function botWorkStoreFile(userDataPath: string): string {
-  return join(userDataPath, 'bot-work.sqlite')
+  return join(resolvePersonalSharedTakeoverTarget(userDataPath), 'bot-work.sqlite')
 }
 
 export function isBotWorkOp(op: string): op is BotWorkOp {

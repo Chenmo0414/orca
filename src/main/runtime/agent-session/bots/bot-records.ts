@@ -4,6 +4,7 @@ import { syncBotAutomationAgents } from '../../../bots/automations/bot-automatio
 import { BotController, type BotControllerDependencies } from '../../../bots/core/bot-controller'
 import { botsRootFolder, localBotHomeFilesystem } from '../../../bots/workspaces/bot-home'
 import { getProfileUserDataPath } from '../../../orca-profiles/profile-storage-paths'
+import { resolvePersonalSharedTakeoverTarget } from '#shared/app-lifecycle/identity/personal-edition'
 import { profileAccountUserId } from '../../../orca-profiles/profile-account-user-id'
 import type { RuntimeBotsDeps } from '../runtime-bots-contract'
 
@@ -40,7 +41,8 @@ export function createBotRecords(
       }),
     leaveBotGroups: parts.leaveGroups,
     botsRoot: () => botsRootFolder(),
-    slackIconsRoot: () => join(getProfileUserDataPath(), 'bot-slack-icons'),
+    slackIconsRoot: () =>
+      join(resolvePersonalSharedTakeoverTarget(getProfileUserDataPath()), 'bot-slack-icons'),
     filesystem: localBotHomeFilesystem,
     accountUserId: () => {
       const profileId = parts.servedProfileId()

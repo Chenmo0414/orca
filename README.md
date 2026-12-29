@@ -1,3 +1,17 @@
+# Orca 豆包版 · Windows x64
+
+这是 [Orca](https://github.com/stablyai/orca) 的非官方社区分叉，主要增加 **豆包 CLI 支持**。可以用豆包启动终端 Worker，在原生聊天中通过 ACP 选择模型、调整思考强度，继续已有的豆包会话。感谢上游项目和豆包 CLI 集成的贡献者。
+
+1. 安装并登录 [豆包 CLI](https://www.npmjs.com/package/@bytedance/doubao-cli)。原生聊天需要 2.38.2 或更高版本，自动模式需要 2.40.0 或更高版本。
+2. 从 [本分叉的发布页](https://github.com/Chenmo0414/orca/releases/latest) 下载 Windows x64 的 `Orca-Doubao-…-x64.exe`。安装包未做 Windows 代码签名，安装前请核对 `SHA256SUMS.txt`。
+3. 以后在程序内检查更新，下载完成后空闲时选择重启安装。个人版默认使用独立数据目录。已有托管版请保持原启动入口，勿用安装程序覆盖运行目录。
+
+[Windows 自动构建](https://github.com/Chenmo0414/orca/actions/workflows/doubao-windows.yml) 在发布分支有新提交时运行，生成安装包、差分文件、更新清单和托管验证用 ZIP。归档不含用户数据。托管版仍需通过本地备份、在途任务和兼容性检查，手机协议变化时还需要真机复验。
+
+以下为上游项目说明，其中的官方下载链接指向上游发行版。
+
+---
+
 <h1 align="center">
   <a href="https://orca.dev"><img src="resources/build/icon.png" alt="Orca" width="64" valign="middle" /></a> Orca
 </h1>
@@ -243,6 +257,7 @@ Works with **any CLI agent** — if it runs in a terminal, it runs in Orca.
   <a href="https://dev.meta.ai/docs/muse-code"><kbd><img src="src/shared/agent-icons/muse.png" alt="Muse logo" width="16" valign="middle" /> Muse</kbd></a> &nbsp;
   <a href="https://deepseek-harness.github.io/deepseek-harness/"><kbd><img src="src/shared/agent-icons/dsh.png" alt="DeepSeek Harness logo" width="16" valign="middle" /> DeepSeek Harness</kbd></a> &nbsp;
   <a href="https://zcode.z.ai/en/docs"><kbd><img src="src/shared/agent-icons/zcode.png" alt="ZCode logo" width="16" valign="middle" /> ZCode</kbd></a> &nbsp;
+  <a href="https://www.npmjs.com/package/@bytedance/doubao-cli"><kbd><img src="src/shared/agent-icons/doubao.png" alt="Doubao logo" width="16" valign="middle" /> Doubao</kbd></a> &nbsp;
   <a href="https://opencode.ai/docs/cli/"><kbd><img src="https://www.google.com/s2/favicons?domain=opencode.ai&sz=64" alt="OpenCode logo" width="16" valign="middle" /> OpenCode</kbd></a> &nbsp;
   <a href="https://mimo.xiaomi.com/coder"><kbd><img src="https://www.google.com/s2/favicons?domain=mimo.xiaomi.com&sz=64" alt="MiMo Code logo" width="16" valign="middle" /> MiMo Code</kbd></a> &nbsp;
   <a href="https://agent.minimax.io/download"><kbd><img src="src/shared/agent-icons/minimax-code.png" alt="MiniMax Code logo" width="16" valign="middle" /> MiniMax Code</kbd></a> &nbsp;

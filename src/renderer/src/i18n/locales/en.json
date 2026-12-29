@@ -1875,7 +1875,20 @@
       "search": {
         "duration": "duration"
       },
-      "runtimeWhere": "Choose where Orca looks for agents and starts them."
+      "runtimeWhere": "Choose where Orca looks for agents and starts them.",
+      "doubaoSignIn": {
+        "doctorReady": "Doubao is installed and signed in.",
+        "doctorSignedOut": "Doubao is not signed in.",
+        "doctorUnverified": "Could not verify Doubao sign-in.",
+        "doctorLogin": "Run `doubao login` in this environment.",
+        "doctorVerify": "Run `doubao auth status --verify` in this environment.",
+        "check": "Check sign-in",
+        "checking": "Checking sign-in…",
+        "verified": "Signed in on this host",
+        "signedOut": "Sign in on this host",
+        "unverified": "Could not verify sign-in on this host",
+        "copy": "Copy sign-in command"
+      }
     },
     "followSymlinkedDirectoriesKeywords": {
       "symlink": "symlink",
@@ -23468,7 +23481,8 @@
         "runCommandWhenDone": "Run /{{command}} when it's done.",
         "commandAfterAnswer": "Answer the agent's question or approval, then run /{{command}}.",
         "attachmentsExpired": "{{names}} expired.",
-        "permissionCheckUnavailable": "{{agent}} couldn't check tool permissions. Some actions did not run. You can continue in this chat."
+        "permissionCheckUnavailable": "{{agent}} couldn't check tool permissions. Some actions did not run. You can continue in this chat.",
+        "doubaoSharedServiceUnavailable": "Doubao could not connect to its shared CLI service. When other Doubao CLI sessions finish, close them on that host and retry."
       },
       "writeNotice": {
         "notDoneReadHistory": "This chat's history couldn't be loaded.",
@@ -31017,7 +31031,14 @@
     "bots": "Bots",
     "models": "Models",
     "searchBotsAndModels": "Search bots and models",
-    "countMore": "{{count}} more"
+    "countMore": "{{count}} more",
+    "doubaoSshModels": {
+      "action": "View Doubao models…",
+      "title": "Doubao models on this SSH host"
+    },
+    "resumeById": "Resume a session by ID",
+    "doubaoSessionId": "Session ID shown by Doubao on exit",
+    "resumeTerminal": "Resume"
   },
   "automations": {
     "externalManagers": {

@@ -12,10 +12,13 @@ export const ENVIRONMENT_DOCTOR_METHODS = [
     share: 'not-shared',
     callers: { phone: 'refused', teammate: 'refused' },
     params: EnvironmentDoctorParams,
-    handler: async ({ path }) =>
+    handler: async ({ path }, { runtime }) =>
       runEnvironmentDoctor(
         { worktreePath: path },
-        createHostEnvironmentDoctorDeps({ refreshShellPath: true })
+        createHostEnvironmentDoctorDeps({
+          refreshShellPath: true,
+          agentSettings: runtime.requireStore().getSettings()
+        })
       )
   })
 ]

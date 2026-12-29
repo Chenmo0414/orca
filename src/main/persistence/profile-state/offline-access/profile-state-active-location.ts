@@ -7,12 +7,14 @@ import {
 import type { ProfileStateOfflineLocation } from './profile-state-offline-settings'
 import { ProfileStateRecoveryCommandError } from '#shared/orca-profiles/profile-state-recovery-command'
 import { isPlainRecord } from '#shared/validation/plain-record'
+import { resolvePersonalSharedTarget } from '#shared/app-lifecycle/identity/personal-edition'
 
 export function getActiveProfileStateLocation(
   userDataPath: string,
   selectedProfileId?: string
 ): ProfileStateOfflineLocation | undefined {
-  const indexPath = join(userDataPath, 'orca-profile-index.json')
+  const effectiveRoot = resolvePersonalSharedTarget(userDataPath)
+  const indexPath = join(effectiveRoot, 'orca-profile-index.json')
   let foundIndex = false
   for (const candidate of [indexPath, `${indexPath}.bak`]) {
     if (!existsSync(candidate)) {
@@ -31,8 +33,8 @@ export function getActiveProfileStateLocation(
         parsed.profiles.some((profile) => isPlainRecord(profile) && profile.id === profileId)
       ) {
         return {
-          dataFile: getOrcaProfileDataFile(profileId, userDataPath),
-          databaseFile: getOrcaProfileStateDatabaseFile(profileId, userDataPath),
+          dataFile: getOrcaProfileDataFile(profileId, effectiveRoot),
+          databaseFile: getOrcaProfileStateDatabaseFile(profileId, effectiveRoot),
           profileId
         }
       }

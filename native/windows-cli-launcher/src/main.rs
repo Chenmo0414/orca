@@ -52,19 +52,39 @@ fn main() {
         ))
     };
 
-    let electron_path = app_directory.join("Orca.exe");
+    let electron_path = {
+        let official = app_directory.join("Orca.exe");
+        if app_directory.join("OrcaDoubao.exe").is_file() {
+            app_directory.join("OrcaDoubao.exe")
+        } else if official.is_file() {
+            official
+        } else {
+            app_directory.join("OrcaPersonal.exe")
+        }
+    };
     if !electron_path.is_file() {
         fail(&format!(
-            "Unable to locate Orca.exe next to \"{}\"",
+            "Unable to locate Orca.exe, OrcaDoubao.exe or OrcaPersonal.exe next to \"{}\"",
             resources_directory.display()
         ));
     }
 
-    let cli_path: PathBuf = resources_directory
-        .join("app.asar.unpacked")
-        .join("out")
-        .join("cli")
-        .join("index.js");
+    let cli_path: PathBuf = {
+        let unpacked = resources_directory
+            .join("app.asar.unpacked")
+            .join("out")
+            .join("cli")
+            .join("index.js");
+        if unpacked.is_file() {
+            unpacked
+        } else {
+            resources_directory
+                .join("app")
+                .join("out")
+                .join("cli")
+                .join("index.js")
+        }
+    };
     if !cli_path.is_file() {
         fail(&format!(
             "Unable to locate the Orca CLI entrypoint at \"{}\"",

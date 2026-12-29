@@ -18,6 +18,7 @@ import {
 } from '../runtime/agent-session/launch/structured-agent-launch-support'
 import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
 import { acpLaunchSpecFor } from '../agent-acp/acp-launch-registry'
+import { isDoubaoNpmLauncher } from './doubao-npm-launcher'
 import { readWindowsDiscoveryPath } from '../pty/environment/windows-app-path'
 import { agentCliPackageManager, type AgentCliPackageManager } from './agent-cli-package-manager'
 import { systemPackageFor } from './agent-cli-system-package'
@@ -141,7 +142,8 @@ export async function findOwnAgentCli(
   // Orca's own copies live in its data folder and update without asking.
   if (
     !realPath ||
-    isPathInsideOrEqual(join(getProfileUserDataPath(), 'agent-runtimes'), realPath)
+    isPathInsideOrEqual(join(getProfileUserDataPath(), 'agent-runtimes'), realPath) ||
+    (agent === 'doubao' && !(await isDoubaoNpmLauncher(program, realPath)))
   ) {
     return null
   }

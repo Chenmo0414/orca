@@ -741,7 +741,20 @@
       "search": {
         "duration": "duración"
       },
-      "runtimeWhere": "Elige dónde busca Orca a los agentes y dónde los inicia."
+      "runtimeWhere": "Elige dónde busca Orca a los agentes y dónde los inicia.",
+      "doubaoSignIn": {
+        "doctorReady": "Doubao está instalado y la sesión está iniciada.",
+        "doctorSignedOut": "No se ha iniciado sesión en Doubao.",
+        "doctorUnverified": "No se pudo verificar el inicio de sesión en Doubao.",
+        "doctorLogin": "Ejecuta `doubao login` en este entorno.",
+        "doctorVerify": "Ejecuta `doubao auth status --verify` en este entorno.",
+        "check": "Comprobar inicio de sesión",
+        "checking": "Comprobando el inicio de sesión…",
+        "verified": "Sesión iniciada en este equipo",
+        "signedOut": "Inicia sesión en este equipo",
+        "unverified": "No se pudo verificar el inicio de sesión en este equipo",
+        "copy": "Copiar comando de inicio de sesión"
+      }
     },
     "followSymlinkedDirectoriesKeywords": {
       "symlink": "enlace simbólico",
@@ -31141,7 +31154,14 @@
     "bots": "Bots",
     "models": "Modelos",
     "searchBotsAndModels": "Buscar bots y modelos",
-    "countMore": "{{count}} más"
+    "countMore": "{{count}} más",
+    "doubaoSshModels": {
+      "action": "Ver modelos de Doubao…",
+      "title": "Modelos de Doubao en este host SSH"
+    },
+    "resumeById": "Reanudar una sesión por ID",
+    "doubaoSessionId": "ID de sesión que Doubao muestra al salir",
+    "resumeTerminal": "Reanudar"
   },
   "wslMove": {
     "entry": {

@@ -1,7 +1,3 @@
-import type {
-  CommitMessageAgentCapability,
-  CommitMessageModelCapability
-} from '../../../../../shared/source-control/ai/generation/commit-message-agent-spec'
 import {
   getCommitMessageModelDiscoveryHostKeyForScope,
   getRepoCommitMessageModelDiscoveryHostKey
@@ -29,16 +25,7 @@ export type RuntimePullRequestGenerationInput = {
 /** Generation preferences only; routing comes from the context's `target`. */
 export type RuntimeGitPrefs = CommitMessageGenerationSettings
 
-export type RuntimeDiscoverCommitMessageModelsResult =
-  | {
-      success: true
-      capability: CommitMessageAgentCapability
-      models: CommitMessageModelCapability[]
-      defaultModelId: string
-      /** Missing only when an older remote runtime produced the response. */
-      catalogOrigin?: 'probe' | 'spec'
-    }
-  | { success: false; error: string }
+export type { RuntimeDiscoverCommitMessageModelsResult } from '#shared/rpc-contract/source-control/git-rpc-results'
 
 export type RuntimeGitContext = {
   /** Transport to the worktree's owner. */

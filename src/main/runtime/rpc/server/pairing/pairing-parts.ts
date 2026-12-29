@@ -30,6 +30,7 @@ import { RevokedCredentialCleanup } from './revoked-credential-cleanup'
 type PairingPartsHost = {
   runtime: OrcaRuntimeService
   userDataPath: string
+  pairingUserDataPath?: string
   enableWebSocket: boolean
   servesWebClient: boolean
   transports: Pick<LiveTransports, 'webSocketEndpoint'>
@@ -39,25 +40,35 @@ type PairingPartsHost = {
 
 /** Builds what knows this host's paired devices: who they are, how one is added, and how one ends. */
 export function createPairingParts(host: PairingPartsHost) {
-  const { runtime, userDataPath, enableWebSocket, servesWebClient, transports, sockets } = host
+  const {
+    runtime,
+    userDataPath,
+    pairingUserDataPath,
+    enableWebSocket,
+    servesWebClient,
+    transports,
+    sockets
+  } = host
+  const pairingDataPath = pairingUserDataPath ?? userDataPath
   const removeDevices = (devices: readonly DeviceEntry[]): boolean => removal.remove(devices)
   const settleRemovedClient = (device: { deviceId: string; name: string | null }): void =>
     settleRemovedPairedClient(runtime, device)
 
   const relayPairing = new RelayPairingLink()
-  const credentials = new RevokedCredentialCleanup(userDataPath, relayPairing)
+  const credentials = new RevokedCredentialCleanup(pairingDataPath, relayPairing)
   const phoneCredentials = new BotSharePhoneCredentialOutbox(
-    userDataPath,
+    pairingDataPath,
     () => runtime.getConnectorCloud(),
     teamSharingOn
   )
-  const sourceRecorder = new AuthenticatedSourceRecorder(userDataPath)
+  const sourceRecorder = new AuthenticatedSourceRecorder(pairingDataPath)
 
   const notices: PairingNotices = new PairingNotices({
     relayedPhonesChanged: () => serverRelay.queuePhonesChanged()
   })
   const identity = new HostPairingIdentity({
     userDataPath,
+    pairingUserDataPath: pairingDataPath,
     enableWebSocket,
     runtime,
     pairedDevicesChanged: (change) => notices.pairedDevicesChanged(change)

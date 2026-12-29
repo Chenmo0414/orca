@@ -1,3 +1,4 @@
+import { isPersonalEdition } from '#shared/app-lifecycle/identity/personal-edition'
 import { updaterCodedMessage } from '#shared/updater/updater-failure-copy'
 import { hasAutomaticInstallBlockingWork } from '../lifecycle/automatic-install-blocking-work'
 import type { TeamUpdateRules } from '../lifecycle/team-update-rules'
@@ -78,7 +79,7 @@ export class InstallPreparation {
     }
 
     const wslHold = wslMoveInstallHold()
-    if (!wslHold && !(automatic && hasAutomaticInstallBlockingWork())) {
+    if (!wslHold && !((automatic || isPersonalEdition()) && hasAutomaticInstallBlockingWork())) {
       return true
     }
 

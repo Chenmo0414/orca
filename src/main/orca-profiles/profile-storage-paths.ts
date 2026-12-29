@@ -5,6 +5,7 @@ import {
 } from '#shared/orca-profiles/profile-state-storage-paths'
 import { hasProfileStateDatabaseFiles } from '../persistence/profile-state/database/profile-state-storage-classification'
 import { join } from 'node:path'
+import { resolvePersonalSharedTarget } from '#shared/app-lifecycle/identity/personal-edition'
 
 const LEGACY_DATA_FILE_NAME = 'orca-data.json'
 const LEGACY_BROWSER_SESSION_META_FILE_NAME = 'browser-session-meta.json'
@@ -29,11 +30,11 @@ export function getProfileUserDataPath(): string {
 }
 
 export function getOrcaProfileIndexPath(userDataPath = getProfileUserDataPath()): string {
-  return join(userDataPath, PROFILE_INDEX_FILE_NAME)
+  return join(resolvePersonalSharedTarget(userDataPath), PROFILE_INDEX_FILE_NAME)
 }
 
 export function getOrcaProfilesDirectory(userDataPath = getProfileUserDataPath()): string {
-  return join(userDataPath, PROFILE_DIRECTORY_NAME)
+  return join(resolvePersonalSharedTarget(userDataPath), PROFILE_DIRECTORY_NAME)
 }
 
 /** Durable cross-profile move intents live outside either profile database. */
@@ -52,14 +53,14 @@ export function getOrcaProfileDataFile(
   profileId: string,
   userDataPath = getProfileUserDataPath()
 ): string {
-  return getSharedOrcaProfileDataFile(profileId, userDataPath)
+  return getSharedOrcaProfileDataFile(profileId, resolvePersonalSharedTarget(userDataPath))
 }
 
 export function getOrcaProfileStateDatabaseFile(
   profileId: string,
   userDataPath = getProfileUserDataPath()
 ): string {
-  return getSharedOrcaProfileStateDatabaseFile(profileId, userDataPath)
+  return getSharedOrcaProfileStateDatabaseFile(profileId, resolvePersonalSharedTarget(userDataPath))
 }
 
 export function hasOrcaProfileStateDatabase(

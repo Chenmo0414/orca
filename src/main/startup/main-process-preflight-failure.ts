@@ -12,6 +12,13 @@ import {
   acquireDesktopProfileInstanceLock,
   setDesktopProfileTelemetryOwner
 } from './profile-startup/desktop-profile-instance-lock'
+import {
+  getPersonalEditionVersion,
+  getPersonalSharedDataDir,
+  isPersonalSharedMode
+} from '#shared/app-lifecycle/identity/personal-edition'
+import { acquirePersonalSharedDataGuard } from './profile-startup/personal-shared-data-guard'
+import { logStartupDiagnostic } from '../diagnostics/startup-diagnostics'
 
 /** False when orcad holds the profile; unlike a second desktop, nothing else would say why. */
 export function acquireDesktopProfileLockOrExplain(userDataPath: string): boolean {
@@ -20,10 +27,12 @@ export function acquireDesktopProfileLockOrExplain(userDataPath: string): boolea
     if (!state.isServeMode) {
       setDesktopProfileTelemetryOwner(userDataPath)
     }
-    // Until guest detection succeeds, retirement has no desktop permission.
-    void setJournalRetirementDesktop(profileLock.lock, app.isPackaged, state.isServeMode).catch(
-      () => {}
-    )
+    if (!isPersonalSharedMode()) {
+      // Until guest detection succeeds, retirement has no desktop permission.
+      void setJournalRetirementDesktop(profileLock.lock, app.isPackaged, state.isServeMode).catch(
+        () => {}
+      )
+    }
   }
   if (profileLock.state !== 'held') {
     return true
@@ -33,6 +42,36 @@ export function acquireDesktopProfileLockOrExplain(userDataPath: string): boolea
     SINGLE_INSTANCE_ALREADY_RUNNING_EXIT_CODE
   )
   return false
+}
+
+export function ensurePersonalSharedDataGuardOrExplain(
+  runtimeUserDataDir: string,
+  appVersion: string
+): boolean {
+  const sharedDir = getPersonalSharedDataDir()
+  if (!sharedDir) {
+    return true
+  }
+  const guard = acquirePersonalSharedDataGuard({
+    runtimeUserDataDir,
+    sharedDataDir: sharedDir,
+    version: getPersonalEditionVersion() ?? appVersion,
+    onExclusivityLost: () => {
+      console.error('[personal-shared] Lost exclusive lock on shared data dir; exiting.')
+      app.exit(SINGLE_INSTANCE_ALREADY_RUNNING_EXIT_CODE)
+    }
+  })
+  if (!guard.ok) {
+    console.error(guard.detail)
+    const title = translateMain('startupFailure.title', 'Orca could not start')
+    handleMainProcessPreflightFailure(new Error([title, guard.detail].join('\n')), guard.exitCode)
+    return false
+  }
+  logStartupDiagnostic('personal-shared-mode-active', {
+    sharedDataDir: guard.sharedDataDir,
+    backupPath: guard.backupPath
+  })
+  return true
 }
 
 /** Ends a failed preflight without showing a Linux dialog before Electron is ready. */

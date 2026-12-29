@@ -46,8 +46,11 @@ export function agentPickerModelCatalogReads(
       relist = false,
       selectedModel?: string
     ) => {
-      if (cliDiscoveryRuntime && agentPickerListsCliModels(entry)) {
-        return readAgentPickerCliModelCatalog(entry.agent, cliDiscoveryRuntime)
+      if (
+        cliDiscoveryRuntime &&
+        agentPickerListsCliModels(entry, cliDiscoveryRuntime.connectionId)
+      ) {
+        return readAgentPickerCliModelCatalog(entry.agent, cliDiscoveryRuntime, signal)
       }
       if (!target) {
         return undefined
@@ -119,7 +122,9 @@ export function agentPickerModelCatalogReads(
     canDiscoverEfforts,
     refreshOnInvalidation: (entry: Pick<AgentPickerEntry, 'agent'>) =>
       !!target &&
-      !(cliDiscoveryRuntime && agentPickerListsCliModels(entry)) &&
+      !(
+        cliDiscoveryRuntime && agentPickerListsCliModels(entry, cliDiscoveryRuntime.connectionId)
+      ) &&
       entry.agent !== 'antigravity',
     subscribeInvalidation: target
       ? (listener: () => void) => subscribeModelMenuInvalidation(target, listener)

@@ -38,6 +38,8 @@ import {
 import { listCompanionCheckouts } from './scan/workspace-cleanup-companion-checkouts'
 import { checkCleanupHiddenEdits } from './scan/workspace-cleanup-git-evidence'
 import { readCleanupSession } from './workspace-cleanup-session-evidence'
+import { createCleanupWorktreeMetaResolver } from './scan/workspace-cleanup-worktree-meta'
+import type { ExecutionHostId } from '#shared/execution-host/execution-host'
 
 export function describeRemovalError(error: unknown): string {
   return errorMessage(error).split(/\r?\n/)[0] || 'Removal failed.'
@@ -52,6 +54,19 @@ class WorkspaceCleanupHold extends Error {
   constructor(readonly keepCause: NonNullable<RemovalOutcome['keepCause']>) {
     super(keepCause)
   }
+}
+
+function readVerifiedCleanupMeta(store: RuntimeStore, worktreeId: string, hostId: ExecutionHostId) {
+  const resolution = createCleanupWorktreeMetaResolver(store).resolve({
+    worktreeId,
+    hostId,
+    checkConflicts: true,
+    exactLookup: () => readWorktreeMetaForHost(store, worktreeId, hostId)
+  })
+  if (!resolution.ok) {
+    throw new WorkspaceCleanupHold('git-unknown')
+  }
+  return resolution.meta
 }
 
 function assertNoOrchestrationHold(snapshot: BotOrchestrationSnapshot, worktreeId: string): void {
@@ -124,6 +139,7 @@ export async function deleteCheckedWorkspace(args: {
   const hostId = executionHostId ?? LOCAL_EXECUTION_HOST_ID
   const run = async (): Promise<RemovalOutcome> => {
     assertCleanupRunning(signal)
+    readVerifiedCleanupMeta(store, worktreeId, hostId)
     const held = args.unattended && (await mayWorktreeWorkStartDistro(workspace.repo.path))
     if (held) {
       throw new WorkspaceCleanupHold(held === 'stopped' ? 'wsl-stopped' : 'git-unknown')
@@ -185,7 +201,7 @@ export async function deleteCheckedWorkspace(args: {
     }
     // A terminal can resume while removal waits for its turn and does its Git checks; read it again last.
     const beforePtyStop = async (): Promise<void> => {
-      const members = readWorktreeMetaForHost(store, worktreeId, hostId)?.taskFolderMembers
+      const members = readVerifiedCleanupMeta(store, worktreeId, hostId)?.taskFolderMembers
       const companions = listCompanionCheckouts({ path, taskFolderMembers: members })
       const checkouts = companions.map(({ member }) => member.checkoutPath)
       if (!workspace.input.git.missingCheckout) {

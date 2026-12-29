@@ -9,6 +9,7 @@ import type { GlobalSettings } from '../../../../../shared/settings/global-setti
 import type { ProjectGroup } from '../../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../../shared/worktree/types'
+import type { AppState } from '@/store/types'
 import type { WslMovedProject } from '../../../../../shared/wsl-move/wsl-moved-project'
 
 export type WorktreeRuntimeOwnerState = {
@@ -57,6 +58,7 @@ export const workspaceOwnerKeys = [
   'wslMovedProjects'
 ] as const satisfies readonly (keyof WorktreeRuntimeOwnerState)[]
 
+export type WorkspaceOwnerState = Pick<AppState, (typeof workspaceOwnerKeys)[number]>
 export function workspaceOwnerInputs(
   state: WorktreeRuntimeOwnerState,
   worktreeOwners: unknown = selectWorktreesByRepo(state)

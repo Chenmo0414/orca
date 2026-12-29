@@ -26,21 +26,64 @@ const SETUP_OUTPUT_BYTES = 256 * 1024
 // Longer than runProcess can take to end a tree once the command times out.
 const TREE_KILL_ALLOWANCE_MS = 30_000
 
+const baseEnv = async (): Promise<NodeJS.ProcessEnv> =>
+  (await buildLocalPreflightEnv()) ?? process.env
+
 /** Real host I/O for the doctor; it runs on the machine that owns the checkout. */
+export const runHostDoctorCommand: EnvironmentDoctorDeps['run'] = async (
+  program,
+  args,
+  options
+) => {
+  // Git probes also force the C locale: folder detection reads Git's English "not a git repository".
+  const env = options.guardGitPrompts
+    ? { ...gitCredentialPromptGuardEnv(await baseEnv()), LC_ALL: 'C', LANGUAGE: 'C' }
+    : options.env
+      ? { ...(await baseEnv()), ...options.env }
+      : await baseEnv()
+  // Windows npm shims are .cmd files that a bare name cannot spawn.
+  const resolved =
+    process.platform === 'win32'
+      ? ((await resolveCommandOnLocalPath(program, { env })) ?? program)
+      : program
+  // The tree kill's own timers are unref'd, so the CLI could exit before this result arrives.
+  const keepAlive = setTimeout(() => {}, options.timeoutMs + TREE_KILL_ALLOWANCE_MS)
+  try {
+    return toResult(
+      await runProcess(
+        {
+          program: resolved,
+          args,
+          cwd: options.cwd,
+          env,
+          timeoutMs: options.timeoutMs,
+          signal: options.signal,
+          // Git leaves its ssh or HTTP helper running when only git is killed.
+          terminationBarrier: options.signal !== undefined
+        },
+        'tail'
+      )
+    )
+  } finally {
+    clearTimeout(keepAlive)
+  }
+}
+
 export function createHostEnvironmentDoctorDeps(
   options: {
+    agentSettings?: EnvironmentDoctorDeps['agentSettings']
     /** Long-lived servers re-read the login shell so a retry sees tools installed since startup. */
     refreshShellPath?: boolean
   } = {}
 ): EnvironmentDoctorDeps {
-  const baseEnv = async (): Promise<NodeJS.ProcessEnv> =>
-    (await buildLocalPreflightEnv()) ?? process.env
-  const run: EnvironmentDoctorDeps['run'] = async (program, args, options) => {
-    // Git probes also force the C locale: folder detection reads Git's English "not a git repository".
+  // Preserve both Windows discovery PATH (upstream v1.4.317) and agentCmdOverrides/runHostDoctorCommand (personal/Doubao).
+  const run: EnvironmentDoctorDeps['run'] = async (program, args, runOptions) => {
     const rawEnv = await baseEnv()
-    const env = options.guardGitPrompts
+    const env = runOptions.guardGitPrompts
       ? { ...gitCredentialPromptGuardEnv(rawEnv), LC_ALL: 'C', LANGUAGE: 'C' }
-      : rawEnv
+      : runOptions.env
+        ? { ...rawEnv, ...runOptions.env }
+        : rawEnv
     // Windows npm shims are .cmd files that a bare name cannot spawn.
     const resolved =
       process.platform === 'win32'
@@ -48,19 +91,19 @@ export function createHostEnvironmentDoctorDeps(
           program)
         : program
     // The tree kill's own timers are unref'd, so the CLI could exit before this result arrives.
-    const keepAlive = setTimeout(() => {}, options.timeoutMs + TREE_KILL_ALLOWANCE_MS)
+    const keepAlive = setTimeout(() => {}, runOptions.timeoutMs + TREE_KILL_ALLOWANCE_MS)
     try {
       return toResult(
         await runProcess(
           {
             program: resolved,
             args,
-            cwd: options.cwd,
+            cwd: runOptions.cwd,
             env,
-            timeoutMs: options.timeoutMs,
-            signal: options.signal,
+            timeoutMs: runOptions.timeoutMs,
+            signal: runOptions.signal,
             // Git leaves its ssh or HTTP helper running when only git is killed.
-            terminationBarrier: options.signal !== undefined
+            terminationBarrier: runOptions.signal !== undefined
           },
           'tail'
         )
@@ -71,12 +114,16 @@ export function createHostEnvironmentDoctorDeps(
   }
   return {
     platform: process.platform,
+    agentSettings: options.agentSettings,
     // Agent detection's login-shell PATH, applied before any probe so all checks agree.
     prepare: () => hydrateShellPathForAgentDetection(undefined, options.refreshShellPath === true),
     run,
     findCommands: async (commands) =>
       findCommandsOnLocalPath(commands, { env: withWindowsDiscoveryPath(await baseEnv()) }),
-    detectAgents: () => detectInstalledAgents(),
+    detectAgents: () =>
+      detectInstalledAgents(undefined, {
+        agentCmdOverrides: options.agentSettings?.agentCmdOverrides
+      }),
     readFile: (path) => readFile(path, 'utf8').catch(() => null),
     exists: (path) =>
       access(path).then(

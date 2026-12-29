@@ -1,5 +1,10 @@
 import { mkdirSync } from 'node:fs'
 import { win32 } from 'node:path'
+import {
+  assertPersonalUserDataIsolated,
+  isPersonalEdition,
+  resolveDefaultPersonalUserDataDir
+} from '#shared/app-lifecycle/identity/personal-edition'
 
 export type WindowsAppDataPathHost = {
   getPath(name: 'appData'): string
@@ -47,6 +52,20 @@ export function ensureWindowsAppDataPath(
   }
   // Preserve userData already resolved from an explicit switch.
   if (host.commandLine.hasSwitch('user-data-dir')) {
+    return
+  }
+  if (isPersonalEdition(env)) {
+    const personalDir = assertPersonalUserDataIsolated(
+      resolveDefaultPersonalUserDataDir({
+        appData,
+        execPath: process.execPath,
+        env
+      }),
+      env,
+      platform
+    )
+    mkdirSync(personalDir, { recursive: true })
+    host.setPath('userData', personalDir)
     return
   }
   // Use Electron's own value while bypassing its unsafe provider.

@@ -25,6 +25,11 @@ import {
   readActiveProfileId,
   readPersistedHttp1CompatibilityMode
 } from './network-compatibility/http1-compatibility-profile-state'
+import {
+  assertPersonalUserDataIsolated,
+  isPersonalEdition,
+  shouldAllowPersonalHookInstall
+} from '#shared/app-lifecycle/identity/personal-edition'
 import { declineBackgroundClientCertificates } from './network-compatibility/background-client-certificate-guard'
 
 const DEV_PARENT_SHUTDOWN_GRACE_MS = 3000
@@ -224,6 +229,13 @@ export function configureDevUserDataPath(isDev: boolean): void {
     return
   }
 
+  if (isPersonalEdition()) {
+    const override =
+      process.env.ORCA_USER_DATA_PATH?.trim() || process.env.ORCA_DEV_USER_DATA_PATH?.trim()
+    const target = override || app.getPath('userData')
+    app.setPath('userData', assertPersonalUserDataIsolated(target))
+    return
+  }
   if (!isDev) {
     return
   }
@@ -268,6 +280,9 @@ export function configureOrcaUserDataPathEnv(): void {
 
 export function shouldInstallManagedHooks(isDev: boolean): boolean {
   void isDev
+  if (isPersonalEdition()) {
+    return shouldAllowPersonalHookInstall()
+  }
   // Codex hooks now target Orca-owned homes; retain installation until every agent has its own seam.
   return true
 }

@@ -92,6 +92,7 @@ import { acquireProfileStateRuntimeAdmission } from '../persistence/profile-stat
 import { getActiveProfileStateLocation } from '../persistence/profile-state/offline-access/profile-state-active-location'
 import {
   acquireDesktopProfileLockOrExplain,
+  ensurePersonalSharedDataGuardOrExplain,
   handleMainProcessPreflightFailure
 } from './main-process-preflight-failure'
 import { ensureWindowsAppDataPath } from './windows-startup/windows-app-data-path'
@@ -270,6 +271,9 @@ function initializeMainProcessPreflight(options: MainProcessPreflightOptions): b
   }
   // Electron's lock fences desktops; the shared profile lock also fences orcad serve.
   if (!skip && !bypass && !acquireDesktopProfileLockOrExplain(getCanonicalUserDataPath())) {
+    return false
+  }
+  if (!ensurePersonalSharedDataGuardOrExplain(getCanonicalUserDataPath(), app.getVersion())) {
     return false
   }
   state.profileStateAdmission = acquireProfileStateRuntimeAdmission(getCanonicalUserDataPath())

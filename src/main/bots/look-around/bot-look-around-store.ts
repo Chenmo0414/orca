@@ -3,6 +3,7 @@
 import { BotTidyUpSummarySchema } from '../../../shared/bots/soul-memory/bot-tidy-up'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { resolvePersonalSharedTakeoverTarget } from '#shared/app-lifecycle/identity/personal-edition'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import { writeFileAtomically } from '../../filesystem/atomic-file-publication'
@@ -12,7 +13,7 @@ import { lookFailureIsQuiet, usageLimitNotedBefore } from './bot-look-around-fai
 import { backgroundRunSlept } from '../automations/bot-background-run'
 
 export function lookAroundStoreFile(userDataPath: string): string {
-  return join(userDataPath, 'bot-look-around.json')
+  return join(resolvePersonalSharedTakeoverTarget(userDataPath), 'bot-look-around.json')
 }
 
 const SuggestionSchema = lazyZodSchema(() =>

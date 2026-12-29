@@ -8,6 +8,10 @@ import { installBotWindowTitleNeedsYouSync } from './bot-window-title-needs-you'
 import { mainI18n, translateMain } from '../i18n/main-i18n'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { mainProcessState } from '../startup/main-process-state'
+import {
+  PERSONAL_EDITION_APP_NAME,
+  isPersonalEdition
+} from '#shared/app-lifecycle/identity/personal-edition'
 import { appWindowByKey, fullAppWindows, onAppWindowsChanged } from './app-window-registry'
 import { ownerOfTab } from './app-window-routing'
 import { parsePaneKey } from '../../shared/workspace-layout/stable-pane-id'
@@ -50,10 +54,18 @@ export function notifyWindowTitleAgentStatusEvent(
 export const clearWindowTitleAgentStatus = (paneKey: string): void =>
   activeCoordinator?.clearPaneStatus(paneKey)
 
-const formatFullWindowBaseTitle = (windowKey: string, ownedTitle: string): string =>
-  windowKey === MAIN_WINDOW_KEY || !ownedTitle || ownedTitle === windowKey
-    ? 'Orca'
-    : translateMain('menu.windowTitleFormat', '{{title}} — Orca', { title: ownedTitle })
+const baseAppWindowTitle = (): string => (isPersonalEdition() ? PERSONAL_EDITION_APP_NAME : 'Orca')
+
+const formatFullWindowBaseTitle = (windowKey: string, ownedTitle: string): string => {
+  const brand = baseAppWindowTitle()
+  if (windowKey === MAIN_WINDOW_KEY || !ownedTitle || ownedTitle === windowKey) {
+    return brand
+  }
+  const formatted = translateMain('menu.windowTitleFormat', '{{title}} — Orca', {
+    title: ownedTitle
+  })
+  return isPersonalEdition() ? formatted.replace('Orca', brand) : formatted
+}
 
 export type WindowTitleSource = {
   describeWindowTitle(windowKey: string): string
@@ -79,7 +91,7 @@ export function installWindowTitleCoordinator(source: WindowTitleSource): {
     getBaseTitle: (windowKey) =>
       formatFullWindowBaseTitle(windowKey, source.describeWindowTitle(windowKey)),
     getAllBaseTitles: () => {
-      const titles = new Map<string, string>([[MAIN_WINDOW_KEY, 'Orca']])
+      const titles = new Map<string, string>([[MAIN_WINDOW_KEY, baseAppWindowTitle()]])
       for (const [windowKey, ownedTitle] of source.describeAllWindowTitles()) {
         titles.set(windowKey, formatFullWindowBaseTitle(windowKey, ownedTitle))
       }

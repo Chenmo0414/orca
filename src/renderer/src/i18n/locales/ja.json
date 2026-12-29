@@ -733,7 +733,20 @@
       "search": {
         "duration": "持続時間"
       },
-      "runtimeWhere": "Orca が Agent を探して起動する場所を選択します。"
+      "runtimeWhere": "Orca が Agent を探して起動する場所を選択します。",
+      "doubaoSignIn": {
+        "doctorReady": "Doubao はインストール済みで、サインインしています。",
+        "doctorSignedOut": "Doubao にサインインしていません。",
+        "doctorUnverified": "Doubao のサインイン状態を確認できませんでした。",
+        "doctorLogin": "この環境で `doubao login` を実行してください。",
+        "doctorVerify": "この環境で `doubao auth status --verify` を実行してください。",
+        "check": "ログイン状態を確認",
+        "checking": "ログイン状態を確認中…",
+        "verified": "このホストにログイン済みです",
+        "signedOut": "このホストでログインしてください",
+        "unverified": "このホストのログイン状態を確認できませんでした",
+        "copy": "ログインコマンドをコピー"
+      }
     },
     "followSymlinkedDirectoriesKeywords": {
       "symlink": "シンボリックリンク",
@@ -30550,7 +30563,14 @@
     "bots": "ボット",
     "models": "モデル",
     "searchBotsAndModels": "ボットとモデルを検索",
-    "countMore": "ほか {{count}} 件"
+    "countMore": "ほか {{count}} 件",
+    "doubaoSshModels": {
+      "action": "Doubao のモデルを表示…",
+      "title": "この SSH ホストの Doubao モデル"
+    },
+    "resumeById": "ID でセッションを再開",
+    "doubaoSessionId": "Doubao の終了時に表示されるセッション ID",
+    "resumeTerminal": "再開"
   },
   "wslMove": {
     "entry": {

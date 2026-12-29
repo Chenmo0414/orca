@@ -43,6 +43,7 @@ import {
 } from './workspace-cleanup-bot-review-holds'
 import { readWorkspaceCleanupPRVerifiedAt } from './workspace-cleanup-pr-backfill'
 import { throwIfWorkspaceCleanupScanAborted } from './workspace-cleanup-scan-primitives'
+import { readLocalWorktreeMeta } from './workspace-cleanup-bot-ownership'
 
 export type WorkspaceCleanupBotHoldsRuntime = HostPRCacheRuntime & {
   botItems?: OrcaRuntimeService['botItems']
@@ -210,9 +211,7 @@ export async function collectManualScanBotHoldsSnapshot(args: {
     if (sharedHolds.status !== 'ok') {
       return sharedHolds
     }
-    const meta =
-      store.peekWorktreeMetaForHost(summary.worktreeId, LOCAL_EXECUTION_HOST_ID) ??
-      store.getWorktreeMeta(summary.worktreeId)
+    const meta = readLocalWorktreeMeta(store, summary.worktreeId)
     const livePrs = collectWorktreePrItemRefs(
       toWorktreeReviewView(summary.branch, meta),
       repo,

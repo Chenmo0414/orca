@@ -1,6 +1,7 @@
 // What item writes take and give back, and the bounds every write is held to.
 import { access } from 'node:fs/promises'
 import { join } from 'node:path'
+import { resolvePersonalSharedTakeoverTarget } from '#shared/app-lifecycle/identity/personal-edition'
 import {
   BOT_ITEM_LIMITS,
   type BotItemActor,
@@ -283,7 +284,7 @@ export function assertBotItemLinkRoom(held: number, adding = 1): void {
 
 /** The items file, next to bot-work.sqlite in the profile folder. */
 export function botItemsStoreFile(userDataPath: string): string {
-  return join(userDataPath, 'bot-items.sqlite')
+  return join(resolvePersonalSharedTakeoverTarget(userDataPath), 'bot-items.sqlite')
 }
 
 /** True when the items file exists, false only on ENOENT; rethrows EACCES/IO errors so callers fail closed. */

@@ -5,12 +5,22 @@ import type { RuntimeWorktreePsSummary } from '#shared/worktree/catalog/runtime-
 import type { WorktreeMeta } from '#shared/worktree/meta-types'
 import type { RuntimeStore } from '../../../runtime/construction/runtime-store-contract'
 import type { WorktreeLineage } from '#shared/worktree/lineage-types'
+import { createCleanupWorktreeMetaResolver } from './workspace-cleanup-worktree-meta'
 
 export function readLocalWorktreeMeta(
   store: RuntimeStore,
   worktreeId: string
 ): WorktreeMeta | undefined {
-  return store.peekWorktreeMetaForHost(worktreeId, LOCAL_EXECUTION_HOST_ID)
+  try {
+    const resolution = createCleanupWorktreeMetaResolver(store).resolve({
+      worktreeId,
+      hostId: LOCAL_EXECUTION_HOST_ID,
+      checkConflicts: false
+    })
+    return resolution.ok ? resolution.meta : undefined
+  } catch {
+    return undefined
+  }
 }
 
 export function isLocalBotOwnerCreated(

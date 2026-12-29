@@ -1889,7 +1889,20 @@
       "search": {
         "duration": "Dauer"
       },
-      "runtimeWhere": "Wähle, wo Orca nach Agenten sucht und sie startet."
+      "runtimeWhere": "Wähle, wo Orca nach Agenten sucht und sie startet.",
+      "doubaoSignIn": {
+        "doctorReady": "Doubao ist installiert und angemeldet.",
+        "doctorSignedOut": "Doubao ist nicht angemeldet.",
+        "doctorUnverified": "Die Anmeldung bei Doubao konnte nicht überprüft werden.",
+        "doctorLogin": "Führe in dieser Umgebung `doubao login` aus.",
+        "doctorVerify": "Führe in dieser Umgebung `doubao auth status --verify` aus.",
+        "check": "Anmeldung prüfen",
+        "checking": "Anmeldung wird geprüft…",
+        "verified": "Auf diesem Host angemeldet",
+        "signedOut": "Auf diesem Host anmelden",
+        "unverified": "Anmeldung auf diesem Host konnte nicht geprüft werden",
+        "copy": "Anmeldebefehl kopieren"
+      }
     },
     "followSymlinkedDirectoriesKeywords": {
       "symlink": "Symbolischer Link",
@@ -35828,7 +35841,14 @@
     "bots": "Bots",
     "models": "Modelle",
     "searchBotsAndModels": "Bots und Modelle suchen",
-    "countMore": "{{count}} weitere"
+    "countMore": "{{count}} weitere",
+    "doubaoSshModels": {
+      "action": "Doubao-Modelle anzeigen…",
+      "title": "Doubao-Modelle auf diesem SSH-Host"
+    },
+    "resumeById": "Sitzung per ID fortsetzen",
+    "doubaoSessionId": "Sitzungs-ID, die Doubao beim Beenden anzeigt",
+    "resumeTerminal": "Fortsetzen"
   },
   "remoteHostBrowserControl": {
     "title": "{{host}} steuert einen Browser-Tab",

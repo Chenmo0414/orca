@@ -23,6 +23,7 @@ import {
   type PairedFolderChildren
 } from './workspace-cleanup-paired-folder-children'
 import type { WorktreeLineage } from '#shared/worktree/lineage-types'
+import { readCleanupWorktreeMetaForHost } from './scan/workspace-cleanup-worktree-meta'
 
 export function summaryHostId(summary: RuntimeWorktreePsSummary): ExecutionHostId | null {
   return summary.hostId ? normalizeExecutionHostId(summary.hostId) : LOCAL_EXECUTION_HOST_ID
@@ -138,7 +139,11 @@ export function buildFolderMembership(
         (row) => !instanceId || !row.worktreeInstanceId || row.worktreeInstanceId === instanceId
       )
     // An archived checkout is gone from disk on purpose, so it has nothing to hold.
-    const archived = store.getWorktreeMeta(worktreeId)?.archivedCheckout
+    const archived = readCleanupWorktreeMetaForHost(
+      store,
+      worktreeId,
+      LOCAL_EXECUTION_HOST_ID
+    )?.archivedCheckout
     const folderKey = listed || archived ? null : folderOf(undefined, worktreeId)
     if (folderKey && membersByFolder.has(folderKey)) {
       join(folderKey, composeWorktreeHostIdentity(undefined, worktreeId))

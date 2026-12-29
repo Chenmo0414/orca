@@ -48,6 +48,7 @@ import { reportProfileStateSaveDelay } from './profile-startup/profile-state-sav
 import { loadWslMappedDriveStartup } from '../wsl/filesystem/wsl-mapped-drive-startup'
 import { startWslMoveStartupIfNeeded } from './wsl-move-startup-probe'
 import { getWindowsNotificationAppUserModelId } from '../notifications/windows-notification-app-user-model-id'
+import { isPersonalEdition } from '#shared/app-lifecycle/identity/personal-edition'
 
 export async function initializeReadyFoundation(): Promise<void> {
   logStartupMilestone('app-ready')
@@ -116,7 +117,8 @@ export async function initializeReadyFoundation(): Promise<void> {
     })
   }
   // Managed WSL launchers live outside the bundle; reconcile launcher/bridge compatibility after app updates.
-  if (process.platform === 'win32' && app.isPackaged) {
+  // Personal edition skips reconciliation so it never overwrites official Orca's WSL shims.
+  if (process.platform === 'win32' && app.isPackaged && !isPersonalEdition()) {
     state.managedWslCliReconciliationStatus = 'pending'
     state.managedWslCliReconciliationReady =
       import('../cli/wsl/wsl-cli-registration-reconciliation')

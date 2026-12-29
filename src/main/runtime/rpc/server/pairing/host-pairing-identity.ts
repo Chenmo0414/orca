@@ -24,6 +24,7 @@ import { loadOrCreateE2EEKeypair, type E2EEKeypair } from './e2ee-keypair'
 
 type HostPairingIdentityDeps = {
   userDataPath: string
+  pairingUserDataPath?: string
   enableWebSocket: boolean
   runtime: Pick<OrcaRuntimeService, 'bots' | 'phoneAccess' | 'getRuntimeId'> & {
     parts: { browser: Pick<RuntimeBrowserPart, 'republishClientHostedBrowserRows'> }
@@ -69,7 +70,7 @@ export class HostPairingIdentity {
     this.registry
       ? this.registry.listDevices({ fresh: true }).some(isPairedRemoteClientDevice)
       : this.deps.enableWebSocket && !this.failure
-        ? hasPersistedPairedRemoteClients(this.deps.userDataPath)
+        ? hasPersistedPairedRemoteClients(this.deps.pairingUserDataPath ?? this.deps.userDataPath)
         : false
 
   publishDescriptor(descriptor: RuntimeHostDescriptor | null): void {
@@ -102,8 +103,12 @@ export class HostPairingIdentity {
 
   private initialize(): PairingIdentityInitialization {
     const { userDataPath, runtime } = this.deps
+    const pairingUserDataPath = this.deps.pairingUserDataPath ?? userDataPath
+    const isSharedPairingDir = pairingUserDataPath !== userDataPath
     try {
-      logHostIdentityOutcome(ensureHostInstanceIdentity(userDataPath))
+      logHostIdentityOutcome(
+        ensureHostInstanceIdentity(pairingUserDataPath, isSharedPairingDir ? null : undefined)
+      )
     } catch (error) {
       // A rotation that started but could not finish must not be served; the next start finishes it.
       console.error('[runtime] Failed to finish rotating the pairing identity:', error)
@@ -114,7 +119,7 @@ export class HostPairingIdentity {
     }
     let deviceRegistry: DeviceRegistry
     try {
-      deviceRegistry = new DeviceRegistry(userDataPath)
+      deviceRegistry = new DeviceRegistry(pairingUserDataPath)
     } catch (error) {
       console.error('[runtime] Failed to initialize pairing registry:', error)
       return {
@@ -127,7 +132,7 @@ export class HostPairingIdentity {
     }
     let e2eeKeypair: E2EEKeypair
     try {
-      e2eeKeypair = loadOrCreateE2EEKeypair(userDataPath)
+      e2eeKeypair = loadOrCreateE2EEKeypair(pairingUserDataPath)
     } catch (error) {
       console.error('[runtime] Failed to initialize E2EE identity:', error)
       return {
@@ -140,7 +145,7 @@ export class HostPairingIdentity {
       ok: true,
       deviceRegistry,
       botShareDevices: new BotShareDeviceStore(
-        userDataPath,
+        pairingUserDataPath,
         // Off, no teammate's device signs in or acts; its row stays stored.
         (device) =>
           teamSharingOn() &&

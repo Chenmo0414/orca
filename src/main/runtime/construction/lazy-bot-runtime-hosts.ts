@@ -1,4 +1,5 @@
 import { isBotGroupMemberSession } from '#shared/bots/groups/bot-group'
+import { shouldSuppressPersonalSharedBots } from '#shared/app-lifecycle/identity/personal-edition'
 import {
   holdUnverifiedGroupMail,
   loadedBotGroups,
@@ -33,6 +34,9 @@ export function botHostInstaller(runtime: OrcaRuntimeService) {
 
 /** The database can open during construction, so check ownership when the scheduled work runs. */
 export function restoreBotGroups(runtime: OrcaRuntimeService, isCurrent: () => boolean): void {
+  if (shouldSuppressPersonalSharedBots()) {
+    return
+  }
   whenBotSubsystemsLoaded((bots) => bots.startBotGroupsSoon(runtime, isCurrent))
 }
 

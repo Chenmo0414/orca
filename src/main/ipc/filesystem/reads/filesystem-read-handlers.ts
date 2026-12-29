@@ -1,3 +1,4 @@
+import { prepareChatImageRead } from './personal-z-chat-image'
 import { classifyFilesystemDirectoryEntries } from '../../../filesystem/local-file-io/filesystem-symlink-directory-entries'
 import { registerSymlinkReadHandlers } from './filesystem-symlink-read-handlers'
 import { markdownDocumentsFromRelativePaths } from '../../../../shared/file-listing/markdown-document-paths'
@@ -42,7 +43,6 @@ import {
   guardWslUncPathAccess
 } from '../../../wsl/filesystem/wsl-unc-access-gate'
 import { parseRemoteFilePreviewAddress } from '../../../../shared/file-preview/remote-file-preview-address'
-import { getAgentSessionAttachmentStore } from '../../../native-chat/agent-session-attachments/agent-session-attachment-store-registry'
 import {
   readLocalFileContent,
   readLocalLogSnapshot
@@ -138,9 +138,9 @@ export function registerFilesystemReadHandlers(
         guardWslUncPathAccess(
           args.filePath,
           async () => {
-            if (args.access?.kind === 'chat-image') {
-              // A tool image's bytes may still be landing in the store; resolving would miss them.
-              await getAgentSessionAttachmentStore()?.whenWritten(args.filePath)
+            const preview = await prepareChatImageRead(args)
+            if (preview) {
+              return preview
             }
             const filePath = await authorizePastStoppedDistro(
               args.filePath,

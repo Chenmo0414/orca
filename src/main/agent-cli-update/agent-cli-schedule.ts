@@ -7,6 +7,7 @@ import type { RuntimeStore } from '../runtime/construction/runtime-store-contrac
 import { consentWrite } from './agent-cli-consent'
 import { localHint } from './agent-cli-installed-version'
 import { cachedTarget } from './agent-cli-auto-update-offer'
+import { isPersonalEdition } from '#shared/app-lifecycle/identity/personal-edition'
 
 type Fence = ReturnType<typeof captureAgentCliPolicy>
 export function createAgentCliSchedule(
@@ -82,7 +83,7 @@ export function createAgentCliSchedule(
 
   return {
     activate() {
-      if (stop !== undefined) {
+      if (isPersonalEdition() || stop !== undefined) {
         return
       }
       stop =

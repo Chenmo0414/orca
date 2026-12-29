@@ -1,3 +1,4 @@
+import { shouldSuppressPersonalSharedBots } from '#shared/app-lifecycle/identity/personal-edition'
 import { isHostShuttingDown, pendingHostQuitVeto } from '../../host/host-shutdown-state'
 import type { OrcaRuntimeService } from '../orca-runtime'
 import { pendingWindowOwnershipResume } from '../window-ownership/window-ownership-resume'
@@ -12,6 +13,9 @@ export function botWorkAllowed(
   runtime: OrcaRuntimeService,
   retry: () => void | Promise<void>
 ): () => boolean {
+  if (shouldSuppressPersonalSharedBots()) {
+    return () => false
+  }
   let waiting = false
   return () => {
     if (waiting || isHostShuttingDown()) {

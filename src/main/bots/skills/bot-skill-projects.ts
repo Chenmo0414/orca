@@ -5,6 +5,7 @@ import { basename, dirname, join, sep } from 'node:path'
 import type { Bot } from '#shared/bot-types'
 import type { BotSkillProjectView } from '#shared/bots/skills/bot-skill-projects'
 import type { Repo } from '#shared/repository/repo-types'
+import { resolvePersonalSharedTakeoverTarget } from '#shared/app-lifecycle/identity/personal-edition'
 import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID
@@ -133,7 +134,11 @@ const safeName = (name: string): string => name.replace(/[^A-Za-z0-9._-]+/g, '-'
 
 /** A bot's one linked-skills folder, outside its home: every chat of the bot loads it at launch. */
 export function botLinkedSkillsFolder(botId: string): string {
-  return join(getProfileUserDataPath(), 'bot-linked-skills', safeName(botId))
+  return join(
+    resolvePersonalSharedTakeoverTarget(getProfileUserDataPath()),
+    'bot-linked-skills',
+    safeName(botId)
+  )
 }
 
 /** Each skills folder's link name for every skill, unique across the bot's projects even where

@@ -37,6 +37,12 @@ import {
 import { logStartupMilestone } from '../../diagnostics/startup-diagnostics'
 import { scheduleAgentLaunchRecordWarmup } from '../agent-accounts/agent-launch-record-warmup'
 import { beginChatJournalStartup, chatJournalHostServing } from './chat-journal-startup'
+import {
+  isPersonalEdition,
+  isPersonalSharedTakeoverMode,
+  resolvePersonalEditionDefaultWsPort,
+  resolvePersonalSharedTakeoverTarget
+} from '#shared/app-lifecycle/identity/personal-edition'
 
 type RuntimeService = NonNullable<typeof state.core.runtime>
 
@@ -50,8 +56,14 @@ function installRuntimeRpc(
   runtime: RuntimeService,
   serveOptions: ServeOptions | null
 ): OrcaRuntimeRpcServer {
-  // Migrate pairing credentials from late-resolved userData before switching to the canonical path.
-  migrateMobilePairingDataToCanonicalUserDataPath(app.getPath('userData'))
+  const canonicalUserDataPath = getCanonicalUserDataPath()
+  const sharedTakeover = isPersonalSharedTakeoverMode()
+  const pairingUserDataPath = resolvePersonalSharedTakeoverTarget(canonicalUserDataPath)
+  // Mode 3 reuses the shared official pairing identity directly; never copy stray isolated files into it.
+  if (!sharedTakeover) {
+    // Migrate pairing credentials from late-resolved userData before switching to the canonical path.
+    migrateMobilePairingDataToCanonicalUserDataPath(app.getPath('userData'))
+  }
   // Use OS-assigned ports for concurrent E2E Electron instances to avoid EADDRINUSE.
   const isE2E = Boolean(process.env.ORCA_E2E_USER_DATA_DIR)
   const requestedE2EWsPort = process.env.ORCA_E2E_RUNTIME_WS_PORT
@@ -59,7 +71,11 @@ function installRuntimeRpc(
   if (isE2E && (!Number.isInteger(e2eWsPort) || e2eWsPort < 0 || e2eWsPort > 65_535)) {
     throw new Error(`Invalid ORCA_E2E_RUNTIME_WS_PORT value: ${requestedE2EWsPort}`)
   }
-  // STA-1511: separate dev port from packaged Orca so pairing/repro URLs do not fall back unpredictably.
+  // STA-1511: separate dev and isolated personal ports from packaged Orca; Mode 3 takeover shares official's port.
+  const personalWsPort =
+    isPersonalEdition() && !isE2E
+      ? resolvePersonalEditionDefaultWsPort(process.env, { sharedTakeover })
+      : undefined
   const devWsPort = !app.isPackaged && !isE2E ? 6769 : undefined
   const pinnedBindHost = resolveServePinnedBindHost({
     orcadSidecar: isOrcadSidecarLaunch(),
@@ -69,7 +85,8 @@ function installRuntimeRpc(
   const runtimeRpc = new OrcaRuntimeRpcServer({
     runtime,
     // Pairing must use pre-setName canonical userData or restarts can lose devices.
-    userDataPath: getCanonicalUserDataPath(),
+    userDataPath: canonicalUserDataPath,
+    ...(pairingUserDataPath !== canonicalUserDataPath ? { pairingUserDataPath } : {}),
     enableWebSocket: true,
     // STA-2370: desktop stays loopback until pairing; serve explicitly opts into remote access and E2E needs harness-wide bind.
     exposeNetworkByDefault: Boolean(serveOptions) || isE2E,
@@ -90,6 +107,7 @@ function installRuntimeRpc(
       : {}),
     ...(isE2E ? { wsPort: e2eWsPort } : {}),
     ...(devWsPort !== undefined ? { wsPort: devWsPort } : {}),
+    ...(personalWsPort !== undefined ? { wsPort: personalWsPort } : {}),
     ...(serveOptions?.wsPort !== undefined
       ? {
           wsPort: serveOptions.wsPort,

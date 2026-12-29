@@ -6,6 +6,7 @@ import { localLogFileIdentity } from '../../ai-vault/transcripts/local-log-tail-
 import { BINARY_PROBE_BYTES, isBinaryBuffer } from '../../../shared/file-preview/binary-buffer'
 import { MAX_NOTEBOOK_FILE_BYTES } from '../../../shared/editor/notebooks/notebook-size-limits'
 import type { LocalFileContent } from '../../../shared/file-content/local-file-content'
+export type { LocalFileContent }
 import { hasUtf16ByteOrderMark } from '../../../shared/text/byte-order-mark'
 import { readUtf16Text } from './utf16-disk-signature'
 import {

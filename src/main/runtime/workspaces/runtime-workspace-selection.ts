@@ -65,13 +65,22 @@ export class RuntimeWorkspaceSelection {
   /** `wslUserAct`: the user's start, so its folder check may start a stopped WSL distro. */
   async folderLaunchScope(
     selector: string,
-    options: { wslUserAct?: boolean; folderCatalog?: FolderCatalog } = {},
+    options: {
+      wslUserAct?: boolean
+      requiredHostId?: ExecutionHostId
+      folderCatalog?: FolderCatalog
+    } = {},
     resolvedFolder?: FolderWorkspace,
     checkPath = true
   ): Promise<(TerminalWorkspaceLaunchScope & { folderWorkspace: FolderWorkspace }) | null> {
     const workspace =
       resolvedFolder ??
-      resolveFolderKey(this.host.getStore(), selector, undefined, options.folderCatalog)
+      resolveFolderKey(
+        this.host.getStore(),
+        selector,
+        options.requiredHostId,
+        options.folderCatalog
+      )
     if (!workspace) {
       return null
     }

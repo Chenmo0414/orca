@@ -1,6 +1,7 @@
 // Telegram is on by default, signed in or not. Set ORCA_TELEGRAM_CONNECTOR=0 (or false) locally,
 // or let Orca Cloud send bots.telegramConnector=false for a signed-in account to turn it off.
 import { ORCA_CLOUD_TELEGRAM_CONNECTOR_FLAG } from '#shared/orca-profiles/orca-cloud-capabilities'
+import { isPersonalSharedMode } from '#shared/app-lifecycle/identity/personal-edition'
 import {
   isActiveCloudFlagOff,
   onTeamCapabilitiesInvalidated
@@ -11,6 +12,9 @@ export const TELEGRAM_CONNECTOR_ENV = 'ORCA_TELEGRAM_CONNECTOR'
 export function isTelegramConnectorEnabled(
   env: Record<string, string | undefined> = typeof process !== 'undefined' ? process.env : {}
 ): boolean {
+  if (isPersonalSharedMode(env)) {
+    return false
+  }
   const raw = env[TELEGRAM_CONNECTOR_ENV]?.trim().toLowerCase()
   return raw !== '0' && raw !== 'false' && !isActiveCloudFlagOff(ORCA_CLOUD_TELEGRAM_CONNECTOR_FLAG)
 }

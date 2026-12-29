@@ -3,6 +3,7 @@
 import { randomUUID } from 'node:crypto'
 import { readdir, readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
+import { resolvePersonalSharedTakeoverTarget } from '#shared/app-lifecycle/identity/personal-edition'
 import { z } from 'zod'
 import {
   type BotMemoryChange,
@@ -67,7 +68,8 @@ export const NO_BOT_MEMORY_HISTORY: BotMemoryHistory = {
 }
 
 export function botMemoryHistoryFiles(
-  folder = (): string => join(getProfileUserDataPath(), 'bot-memory-history')
+  folder = (): string =>
+    join(resolvePersonalSharedTakeoverTarget(getProfileUserDataPath()), 'bot-memory-history')
 ): BotMemoryHistoryIo {
   const path = (botId: string): string =>
     join(folder(), `${encodeURIComponent(botId)}${FILE_SUFFIX}`)

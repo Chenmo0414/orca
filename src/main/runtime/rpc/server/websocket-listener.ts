@@ -34,6 +34,7 @@ type WebSocketListenerOptions = {
   networkSources: ServeNetworkSourceOptions | null
   webClientRoot: string | undefined
   userDataPath: string
+  pairingUserDataPath?: string
 }
 
 /** The address paired clients dial: loopback until something must be reached from the network. */
@@ -61,11 +62,13 @@ export class WebSocketListener {
 
   start(deviceRegistry: DeviceRegistry): Promise<ServingWebSocket> {
     const host = this.initialBindHost()
-    const { userDataPath, port, preferPinnedPort, requirePinnedPort } = this.options
+    const { userDataPath, pairingUserDataPath, port, preferPinnedPort, requirePinnedPort } =
+      this.options
+    const pairingDataPath = pairingUserDataPath ?? userDataPath
     this.sourceGuard = createServeNetworkSourceGuard({
       options: this.options.networkSources,
       bindHost: host,
-      userDataPath,
+      userDataPath: pairingDataPath,
       devices: deviceRegistry.listDevices()
     })
     return this.listen({
@@ -74,17 +77,18 @@ export class WebSocketListener {
       preferPinnedPort,
       requirePinnedPort,
       // Persist fallback ports for paired endpoints (STA-1511); explicit zero remains random for E2E.
-      ...(port !== 0 ? { fallbackPort: readWsFallbackPort(userDataPath) } : {})
+      ...(port !== 0 ? { fallbackPort: readWsFallbackPort(pairingDataPath) } : {})
     })
   }
 
   /** Keeps the port the first listener got, so paired clients find it there after a restart. */
   rememberStartedPort(transport: WebSocketTransport): void {
-    const { userDataPath, port } = this.options
+    const { userDataPath, pairingUserDataPath, port } = this.options
+    const pairingDataPath = pairingUserDataPath ?? userDataPath
     if (port !== 0 && transport.resolvedPort !== port) {
-      writeWsFallbackPort(userDataPath, transport.resolvedPort)
+      writeWsFallbackPort(pairingDataPath, transport.resolvedPort)
     } else if (transport.persistedFallbackFailed) {
-      clearWsFallbackPort(userDataPath)
+      clearWsFallbackPort(pairingDataPath)
     }
   }
 
@@ -158,7 +162,10 @@ export class WebSocketListener {
     try {
       // Persist any fallback port so paired endpoints match it on restart (STA-1511).
       if (this.options.port !== 0 && widened.transport.resolvedPort !== this.options.port) {
-        writeWsFallbackPort(this.options.userDataPath, widened.transport.resolvedPort)
+        writeWsFallbackPort(
+          this.options.pairingUserDataPath ?? this.options.userDataPath,
+          widened.transport.resolvedPort
+        )
       }
       this.host.metadata.write()
     } catch (persistError) {

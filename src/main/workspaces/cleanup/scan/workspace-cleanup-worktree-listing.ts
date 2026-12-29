@@ -10,6 +10,7 @@ import { getRepoHostIdentity, type HostScopedRepoKey } from '#shared/repository/
 import { isFolderRepo } from '#shared/repository/repo-kind'
 import { composeWorktreeId } from '#shared/worktree/id'
 import type { GitWorktreeInfo, Worktree } from '#shared/worktree/types'
+import type { WorktreeMeta } from '#shared/worktree/meta-types'
 import { readWorktreeMetaForHost } from '../../../persistence/host-qualified-worktree-meta'
 import { canonicalWorktreePath } from '../../../git/worktrees/catalog/worktree-path-comparison'
 import { mergeWorktree } from '../../catalog/worktree-metadata-merge'
@@ -57,6 +58,7 @@ import { resolveWorktreeScanRuntime } from '../../../runtime/workspaces/catalog/
 import { readDesktopWorktreeCatalog } from '../../catalog/detected-worktree-scan-cache'
 import { peekWorktreeCatalog } from '../../catalog/repo-worktree-catalog-owner'
 import type { WorktreeCatalogObservation } from '../../catalog/repo-worktree-catalog-observation'
+import { createCleanupWorktreeMetaResolver } from './workspace-cleanup-worktree-meta'
 
 const verifiedForPass = new WeakMap<WorktreeCatalogObservation, string>()
 
@@ -153,6 +155,8 @@ export type WorkspaceCleanupListing = {
   checkoutsByPath: (repo: Repo) => Promise<ReadonlyMap<string, GitWorktreeInfo>>
   /** A companion lives and dies with its workspace, so only a gone workspace's leftovers count alone. */
   withoutCompanionCheckouts: ReturnType<typeof createCompanionCheckoutFilter>
+  /** Read-only metadata lookup; legacy Windows separator rows are resolved and conflicts fail closed. */
+  resolveWorktreeMeta: ReturnType<typeof createCleanupWorktreeMetaResolver>['resolve']
 }
 
 /** Lists each repo at most once per scan, for its own rows and for its companions elsewhere. */
@@ -163,6 +167,7 @@ export function createWorkspaceCleanupListing(
 ): WorkspaceCleanupListing {
   const listings = new Map<HostScopedRepoKey, Promise<CleanupGitWorktrees>>()
   const indexes = new Map<HostScopedRepoKey, Promise<ReadonlyMap<string, GitWorktreeInfo>>>()
+  const metaResolver = createCleanupWorktreeMetaResolver(store)
   const listRepo = (repo: Repo): Promise<CleanupGitWorktrees> => {
     const key = getRepoHostIdentity(repo)
     let listing = listings.get(key)
@@ -190,7 +195,8 @@ export function createWorkspaceCleanupListing(
   return {
     listRepo,
     checkoutsByPath,
-    withoutCompanionCheckouts: createCompanionCheckoutFilter(store, checkoutsByPath)
+    withoutCompanionCheckouts: createCompanionCheckoutFilter(store, checkoutsByPath),
+    resolveWorktreeMeta: metaResolver.resolve
   }
 }
 
@@ -222,6 +228,8 @@ export type DiscoveredLocalCleanupRepo = {
   route: Extract<WorkspaceCleanupGitRoute, { kind: 'local' }>
   mergedWorktrees: Worktree[]
   candidateWorktrees: Worktree[]
+  /** Worktrees whose legacy metadata could not be matched reliably; cleanup must keep them. */
+  metadataIssues?: ReadonlyMap<string, string>
   localGitOptions?: LocalProjectWorktreeGitOptions
   targetWorktreeIds?: ReadonlySet<string>
 }
@@ -273,15 +281,37 @@ export async function discoverWorkspaceCleanupRepo(
     candidates.forEach((c) => args.onCandidateScanned?.(c))
     return { result: { scannedAt, candidates, errors: [] } }
   }
+  const metadataIssues = new Map<string, string>()
   const mergedWorktrees =
     repoIsFolder && includeAllWorkspaces
       ? listWorkspaceCleanupFolderWorkspaces(store, repo, repoOwnerCount)
       : gitWorktrees.map((wt) => {
           const id = composeWorktreeId(repo.id, wt.path)
-          const meta = store.getWorktreeMeta(id)
-          const owned =
-            readWorktreeMetaForHost(store, id, route.hostId) ??
-            (isWorktreeMetaOwnedByRepo(repo, meta, repoOwnerCount) ? meta : undefined)
+          let owned: WorktreeMeta | undefined
+          const resolution = args.listing.resolveWorktreeMeta({
+            worktreeId: id,
+            hostId: route.hostId,
+            exactLookup: () => {
+              const meta = store.getWorktreeMeta(id)
+              return (
+                readWorktreeMetaForHost(store, id, route.hostId) ??
+                (isWorktreeMetaOwnedByRepo(repo, meta, repoOwnerCount) ? meta : undefined)
+              )
+            }
+          })
+          if (resolution.ok) {
+            if (
+              resolution.meta &&
+              resolution.source === 'legacy' &&
+              !isWorktreeMetaOwnedByRepo(repo, resolution.meta, repoOwnerCount)
+            ) {
+              metadataIssues.set(id, 'unverified')
+            } else {
+              owned = resolution.meta
+            }
+          } else {
+            metadataIssues.set(id, resolution.reason)
+          }
           return mergeWorktree(repo.id, wt, owned, repo.displayName)
         })
   const candidateWorktrees = targetWorktreeIds
@@ -296,5 +326,13 @@ export async function discoverWorkspaceCleanupRepo(
           })
         )
       )
-  return { repo, route, mergedWorktrees, candidateWorktrees, localGitOptions, targetWorktreeIds }
+  return {
+    repo,
+    route,
+    mergedWorktrees,
+    candidateWorktrees,
+    ...(metadataIssues.size > 0 ? { metadataIssues } : {}),
+    localGitOptions,
+    targetWorktreeIds
+  }
 }

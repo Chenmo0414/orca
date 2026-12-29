@@ -1,3 +1,4 @@
+import { shouldSuppressPersonalSharedBots } from '#shared/app-lifecycle/identity/personal-edition'
 import type { BrowserWindow } from 'electron'
 import { registerCoreHandlers } from '../../ipc/register-core-handlers/register-core-handlers'
 import { attachMainWindowServices } from '../../window/attach-main-window-services'
@@ -159,7 +160,13 @@ async function installMainWindowCoreServices(
   if (window.isDestroyed() || mainWindow() !== window || state.isQuitting) {
     throw new Error('Main window closed while preparing services')
   }
-  automations.start()
+  if (!shouldSuppressPersonalSharedBots()) {
+    automations.start()
+  } else {
+    console.info(
+      '[personal-shared] Automation scheduler suppressed in memory (official DB untouched).'
+    )
+  }
   await attachMainWindowServices(
     window,
     store,

@@ -150,6 +150,7 @@ export type WorkspaceLookups = {
     options?: {
       wslUserAct?: boolean
       readOnly?: boolean
+      requiredHostId?: ExecutionHostId
     },
     resolvedWorktree?: ResolvedWorktree,
     resolvedFolder?: FolderWorkspace

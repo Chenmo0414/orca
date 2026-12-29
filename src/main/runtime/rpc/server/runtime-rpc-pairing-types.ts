@@ -35,6 +35,8 @@ export function formatWsEndpoint(host: string, port: number): string {
 export type OrcaRuntimeRpcServerOptions = {
   runtime: OrcaRuntimeService
   userDataPath: string
+  /** Optional directory for host pairing identity and paired device state; defaults to userDataPath. */
+  pairingUserDataPath?: string
   pid?: number
   platform?: NodeJS.Platform
   enableWebSocket?: boolean
