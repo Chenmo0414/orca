@@ -222,17 +222,17 @@ if (values.mode === 'electron-builder') {
       })
     }
   }
-  const rootPkg = JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8'))
   const appPkg = {
     name: 'orca-personal',
     productName: 'Orca Personal',
-    version: rootPkg.version,
-    main: './out/main/index.js',
+    version: values.version,
+    main: './desktop-entry.mjs',
     orcaPersonalEdition: true,
     orcaPersonalVersion: values.version,
     orcaPersonalChannel: 'personal-local'
   }
   writeFileSync(join(appDir, 'package.json'), `${JSON.stringify(appPkg, null, 2)}\n`, 'utf8')
+  cpSync(join(import.meta.dirname, 'desktop-entry.mjs'), join(appDir, 'desktop-entry.mjs'))
   const origExe = join(targetDir, 'electron.exe')
   const targetExe = join(targetDir, 'OrcaPersonal.exe')
   if (existsSync(origExe) && !existsSync(targetExe)) {

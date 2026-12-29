@@ -40,7 +40,7 @@ export type PersonalSharedDataGuardResult =
         | 'insufficient_disk_space'
         | 'backup_failed'
       exitCode: number
-      detail: string
+      diagnostic: string
     }
 
 const norm = (p: string): string => {
@@ -106,7 +106,7 @@ export function acquirePersonalSharedDataGuard(options: {
       ok: false,
       code: 'invalid_shared_dir',
       exitCode: 1,
-      detail: `Shared data directory does not exist: ${sharedDir}`
+      diagnostic: `Shared data directory does not exist: ${sharedDir}`
     }
   }
   if (overlaps(options.runtimeUserDataDir, sharedDir)) {
@@ -114,7 +114,7 @@ export function acquirePersonalSharedDataGuard(options: {
       ok: false,
       code: 'invalid_shared_dir',
       exitCode: 1,
-      detail: `Personal runtime userData (${options.runtimeUserDataDir}) must be isolated from shared data directory (${sharedDir}).`
+      diagnostic: `Personal runtime userData (${options.runtimeUserDataDir}) must be isolated from shared data directory (${sharedDir}).`
     }
   }
   const maintReason = hasLiveMaintenanceOwner(sharedDir)
@@ -123,7 +123,7 @@ export function acquirePersonalSharedDataGuard(options: {
       ok: false,
       code: 'maintenance_active',
       exitCode: SINGLE_INSTANCE_ALREADY_RUNNING_EXIT_CODE,
-      detail: maintReason
+      diagnostic: maintReason
     }
   }
   let lock: OrcadInstanceLock
@@ -141,7 +141,7 @@ export function acquirePersonalSharedDataGuard(options: {
       ok: false,
       code: 'lock_held',
       exitCode: SINGLE_INSTANCE_ALREADY_RUNNING_EXIT_CODE,
-      detail: `[personal-shared] Shared data directory is locked by another Orca instance: ${detail}`
+      diagnostic: `[personal-shared] Shared data directory is locked by another Orca instance: ${detail}`
     }
   }
   let admission: ProfileStateRuntimeAdmission
@@ -153,7 +153,7 @@ export function acquirePersonalSharedDataGuard(options: {
       ok: false,
       code: 'maintenance_active',
       exitCode: SINGLE_INSTANCE_ALREADY_RUNNING_EXIT_CODE,
-      detail: `[personal-shared] Profile-state access fenced: ${errorMessage(error)}`
+      diagnostic: `[personal-shared] Profile-state access fenced: ${errorMessage(error)}`
     }
   }
   const releaseAll = (): void => {
@@ -171,7 +171,7 @@ export function acquirePersonalSharedDataGuard(options: {
       ok: false,
       code: 'schema_incompatible',
       exitCode: 1,
-      detail: `[personal-shared] ${schemaError}`
+      diagnostic: `[personal-shared] ${schemaError}`
     }
   }
   if (takeoverBots) {
@@ -182,7 +182,7 @@ export function acquirePersonalSharedDataGuard(options: {
         ok: false,
         code: 'inflight_work_active',
         exitCode: 1,
-        detail: `[personal-takeover] ${inFlightErr}`
+        diagnostic: `[personal-takeover] ${inFlightErr}`
       }
     }
   }
@@ -205,7 +205,7 @@ export function acquirePersonalSharedDataGuard(options: {
         ok: false,
         code: backup.code,
         exitCode: 1,
-        detail: `[personal-shared] ${backup.detail}`
+        diagnostic: `[personal-shared] ${backup.diagnostic}`
       }
     }
     backupPath = backup.backupPath

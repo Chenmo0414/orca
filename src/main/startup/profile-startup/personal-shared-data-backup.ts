@@ -25,7 +25,7 @@ export type BackupManifestFile = {
 
 export type SharedBackupResult =
   | { ok: true; backupPath: string }
-  | { ok: false; code: 'insufficient_disk_space' | 'backup_failed'; detail: string }
+  | { ok: false; code: 'insufficient_disk_space' | 'backup_failed'; diagnostic: string }
 
 function fileSizeWithWal(dbPath: string): number {
   return ['', '-wal'].reduce(
@@ -149,7 +149,7 @@ export function backupSharedDataRoot(options: {
     return {
       ok: false,
       code: 'backup_failed',
-      detail: `Backup root parent missing: ${checkAnchor}`
+      diagnostic: `Backup root parent missing: ${checkAnchor}`
     }
   }
   const totalBytes =
@@ -165,14 +165,14 @@ export function backupSharedDataRoot(options: {
     return {
       ok: false,
       code: 'backup_failed',
-      detail: `Cannot inspect free space at ${checkAnchor}: ${errorMessage(error)}`
+      diagnostic: `Cannot inspect free space at ${checkAnchor}: ${errorMessage(error)}`
     }
   }
   if (freeBytes < totalBytes + marginBytes) {
     return {
       ok: false,
       code: 'insufficient_disk_space',
-      detail: `Insufficient space for backup (need ${totalBytes + marginBytes}, free ${freeBytes} bytes).`
+      diagnostic: `Insufficient space for backup (need ${totalBytes + marginBytes}, free ${freeBytes} bytes).`
     }
   }
   const backupPath = join(backupRoot, new Date().toISOString().replace(/[:.]/g, '-'))
@@ -259,7 +259,7 @@ export function backupSharedDataRoot(options: {
     return {
       ok: false,
       code: 'backup_failed',
-      detail: `Consistent backup failed: ${errorMessage(error)}`
+      diagnostic: `Consistent backup failed: ${errorMessage(error)}`
     }
   }
 }

@@ -1,3 +1,4 @@
+import { releasePersonalSharedProfile } from '../main-process-preflight-failure'
 import { app, type Event } from 'electron'
 import {
   closeBrowserHubLoader,
@@ -313,6 +314,7 @@ function installWillQuitHandler(): void {
       } catch (error) {
         console.error('[quit] Desktop core shutdown failed:', error)
       } finally {
+        await releasePersonalSharedProfile()
         daemonDisconnectDone = true
         app.quit()
       }

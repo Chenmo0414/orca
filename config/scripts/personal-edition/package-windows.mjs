@@ -65,8 +65,8 @@ const metadata = JSON.parse(readFileSync(pkg, 'utf8'))
 metadata.version = version
 metadata.name = 'orca-doubao'
 metadata.productName = 'Orca Doubao'
-metadata.main = './desktop-entry.cjs'
-cpSync(join(import.meta.dirname, 'desktop-entry.cjs'), join(resources, 'app', 'desktop-entry.cjs'))
+metadata.main = './desktop-entry.mjs'
+cpSync(join(import.meta.dirname, 'desktop-entry.mjs'), join(resources, 'app', 'desktop-entry.mjs'))
 metadata.orcaPersonalChannel = 'doubao-windows'
 writeFileSync(pkg, `${JSON.stringify(metadata, null, 2)}\n`)
 writeFileSync(

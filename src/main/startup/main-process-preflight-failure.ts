@@ -13,12 +13,10 @@ import {
   setDesktopProfileTelemetryOwner
 } from './profile-startup/desktop-profile-instance-lock'
 import {
-  getPersonalEditionVersion,
   getPersonalSharedDataDir,
   isPersonalSharedMode
 } from '#shared/app-lifecycle/identity/personal-edition'
-import { acquirePersonalSharedDataGuard } from './profile-startup/personal-shared-data-guard'
-import { logStartupDiagnostic } from '../diagnostics/startup-diagnostics'
+import { win32 } from 'node:path'
 
 /** False when orcad holds the profile; unlike a second desktop, nothing else would say why. */
 export function acquireDesktopProfileLockOrExplain(userDataPath: string): boolean {
@@ -44,34 +42,34 @@ export function acquireDesktopProfileLockOrExplain(userDataPath: string): boolea
   return false
 }
 
-export function ensurePersonalSharedDataGuardOrExplain(
-  runtimeUserDataDir: string,
-  appVersion: string
-): boolean {
+type SharedProfileOwner = { root: string; shared: string; close: () => Promise<void> }
+
+function profileOwner(): SharedProfileOwner | undefined {
+  return Object.getOwnPropertyDescriptor(process, Symbol.for('orca.personal.profile.owner'))?.value
+}
+
+export async function releasePersonalSharedProfile(): Promise<void> {
+  await profileOwner()?.close()
+}
+
+export function ensurePersonalSharedDataGuardOrExplain(runtimeUserDataDir: string): boolean {
   const sharedDir = getPersonalSharedDataDir()
   if (!sharedDir) {
     return true
   }
-  const guard = acquirePersonalSharedDataGuard({
-    runtimeUserDataDir,
-    sharedDataDir: sharedDir,
-    version: getPersonalEditionVersion() ?? appVersion,
-    onExclusivityLost: () => {
-      console.error('[personal-shared] Lost exclusive lock on shared data dir; exiting.')
-      app.exit(SINGLE_INSTANCE_ALREADY_RUNNING_EXIT_CODE)
-    }
-  })
-  if (!guard.ok) {
-    console.error(guard.detail)
-    const title = translateMain('startupFailure.title', 'Orca could not start')
-    handleMainProcessPreflightFailure(new Error([title, guard.detail].join('\n')), guard.exitCode)
-    return false
+  const owner = profileOwner()
+  if (
+    owner &&
+    !win32.relative(owner.root, runtimeUserDataDir) &&
+    !win32.relative(owner.shared, sharedDir)
+  ) {
+    return true
   }
-  logStartupDiagnostic('personal-shared-mode-active', {
-    sharedDataDir: guard.sharedDataDir,
-    backupPath: guard.backupPath
-  })
-  return true
+  handleMainProcessPreflightFailure(
+    new Error('Missing personal profile admission'),
+    SINGLE_INSTANCE_ALREADY_RUNNING_EXIT_CODE
+  )
+  return false
 }
 
 /** Ends a failed preflight without showing a Linux dialog before Electron is ready. */

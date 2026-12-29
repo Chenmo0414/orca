@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 
 export const PERSONAL_EDITION_ENV = 'ORCA_PERSONAL_EDITION'
@@ -148,10 +147,6 @@ export function resolveDefaultPersonalUserDataDir(options: {
   const explicit = env.ORCA_USER_DATA_PATH?.trim() || env.ORCA_DEV_USER_DATA_PATH?.trim()
   if (explicit) {
     return resolve(explicit)
-  }
-  const portableCandidate = join(dirname(options.execPath), 'portable-data', 'user-data')
-  if (existsSync(dirname(portableCandidate))) {
-    return portableCandidate
   }
   return join(options.appData, PERSONAL_EDITION_USER_DATA_DIR_NAME)
 }

@@ -273,7 +273,7 @@ function initializeMainProcessPreflight(options: MainProcessPreflightOptions): b
   if (!skip && !bypass && !acquireDesktopProfileLockOrExplain(getCanonicalUserDataPath())) {
     return false
   }
-  if (!ensurePersonalSharedDataGuardOrExplain(getCanonicalUserDataPath(), app.getVersion())) {
+  if (!ensurePersonalSharedDataGuardOrExplain(getCanonicalUserDataPath())) {
     return false
   }
   state.profileStateAdmission = acquireProfileStateRuntimeAdmission(getCanonicalUserDataPath())

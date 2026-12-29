@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, posix, win32 } from 'node:path'
 import { getAppEnvironment, hasAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import {
@@ -90,14 +89,11 @@ export function resolveWorkerThreadEntryPath(
   }
   // Plain-Node orcad can be packaged without Electron resources; its workers live beside the module.
   if (layout.isPackaged && layout.resourcesPath) {
-    const asarEntry = join(layout.resourcesPath, 'app.asar', 'out', 'main', entryFileName)
-    if (!existsSync(asarEntry)) {
-      const unpackedAppEntry = join(layout.resourcesPath, 'app', 'out', 'main', entryFileName)
-      if (existsSync(unpackedAppEntry)) {
-        return unpackedAppEntry
-      }
-    }
-    return asarEntry
+    const root = join(layout.resourcesPath, 'app', 'out', 'main')
+    return join(
+      layout.moduleDir === root ? root : join(layout.resourcesPath, 'app.asar', 'out', 'main'),
+      entryFileName
+    )
   }
   return join(layout.moduleDir, entryFileName)
 }

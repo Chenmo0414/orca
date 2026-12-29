@@ -46,6 +46,7 @@ import { resolveWindowsUpdateInstallDirectory } from './windows-update-install-d
 import { isPersonalEdition } from '#shared/app-lifecycle/identity/personal-edition'
 
 import { PersonalUpdates } from './personal-updates'
+import { ManagedUpdates } from './managed-updates'
 
 export type UpdaterSetupOptions = UpdateNudgeStore &
   UpdaterSettingsSource & {
@@ -60,7 +61,7 @@ export type UpdaterSetupOptions = UpdateNudgeStore &
 export class UpdaterSetup {
   private isInitialized = false
   private readonly updater = createUpdaterCollaborators()
-  private personal?: PersonalUpdates
+  private personal?: PersonalUpdates | ManagedUpdates
   private readonly remote = new RemoteServerUpdates({
     ...this.updater,
     isUpdaterReady: () => this.isInitialized
@@ -118,10 +119,18 @@ export class UpdaterSetup {
     trigger: UpdateInstallTrigger,
     isCurrentTeamRestart?: () => boolean
   ): QuitAndInstallAdmission {
+    if (this.personal instanceof ManagedUpdates) {
+      return trigger === 'manual'
+        ? this.personal.restart()
+        : { accepted: false, reason: 'unsupported-install' }
+    }
     return this.updater.installs.request(trigger, isCurrentTeamRestart)
   }
 
   getInstallReadiness(expectedVersion?: string): InstallReadiness {
+    if (this.personal instanceof ManagedUpdates) {
+      return this.personal.readiness(expectedVersion)
+    }
     return this.updater.installs.getInstallReadiness(expectedVersion)
   }
 
@@ -247,7 +256,7 @@ export class UpdaterSetup {
     }
 
     if (app.isPackaged && isPersonalEdition() && !this.personal) {
-      this.personal = PersonalUpdates.connect(this.updater)
+      this.personal = ManagedUpdates.connect(this.updater) ?? PersonalUpdates.connect(this.updater)
     }
     if (!app.isPackaged || isPersonalEdition()) {
       return

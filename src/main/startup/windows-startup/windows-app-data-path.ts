@@ -64,7 +64,6 @@ export function ensureWindowsAppDataPath(
       env,
       platform
     )
-    mkdirSync(personalDir, { recursive: true })
     host.setPath('userData', personalDir)
     return
   }
