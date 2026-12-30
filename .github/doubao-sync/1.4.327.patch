@@ -1,0 +1,222 @@
+diff --git a/config/electron-builder.config.cjs b/config/electron-builder.config.cjs
+index 47213d3bf3d7ad26eab2d2d5edc16923f2702084..5ace3883404d2400b74e6c4192c57941091632f5 100644
+--- a/config/electron-builder.config.cjs
++++ b/config/electron-builder.config.cjs
+@@ -176,0 +177,5 @@ const isLinuxArm64Release = process.env.ORCA_LINUX_ARM64_RELEASE === '1'
++const isPersonalEditionBuild = process.env.ORCA_PERSONAL_EDITION === '1'
++const personalEditionVersion =
++  isPersonalEditionBuild && process.env.ORCA_PERSONAL_VERSION?.trim()
++    ? process.env.ORCA_PERSONAL_VERSION.trim()
++    : undefined
+@@ -192,6 +197,15 @@ const isWindowsBuild = isWindowsElectronBuilderTarget()
+-const extraMetadata = buildElectronBuilderExtraMetadata({
+-  versionOverride: devChannelBuildVersion ?? localBuildVersion,
+-  packageVersion: rootPackageVersion,
+-  isWindowsBuild,
+-  windowsSigningProvider: process.env.ORCA_WINDOWS_SIGNING_PROVIDER
+-})
++const extraMetadata = {
++  ...buildElectronBuilderExtraMetadata({
++    versionOverride: devChannelBuildVersion ?? localBuildVersion,
++    packageVersion: rootPackageVersion,
++    isWindowsBuild,
++    windowsSigningProvider: process.env.ORCA_WINDOWS_SIGNING_PROVIDER
++  }),
++  ...(isPersonalEditionBuild
++    ? {
++        orcaPersonalEdition: true,
++        orcaPersonalChannel: 'personal-local',
++        ...(personalEditionVersion ? { orcaPersonalVersion: personalEditionVersion } : {})
++      }
++    : {})
++}
+@@ -200 +214 @@ const devChannelRepo = isHourlyChannel ? 'orca-hourly' : isAdhocChannel ? 'orca-
+-const appId = 'com.stablyai.orca'
++const appId = isPersonalEditionBuild ? 'com.chenmo0414.orca-personal' : 'com.stablyai.orca'
+@@ -360,2 +374,2 @@ module.exports = {
+-  productName: 'Orca',
+-  protocols: [{ name: 'Orca', schemes: ['orca'] }],
++  productName: isPersonalEditionBuild ? 'Orca Personal' : 'Orca',
++  protocols: isPersonalEditionBuild ? [] : [{ name: 'Orca', schemes: ['orca'] }],
+@@ -955 +969 @@ module.exports = {
+-    executableName: 'Orca',
++    executableName: isPersonalEditionBuild ? 'OrcaPersonal' : 'Orca',
+@@ -961 +975,3 @@ module.exports = {
+-      ...(isWinDevChannel ? {} : { publisherName: WINDOWS_RELEASE_PUBLISHER_NAMES })
++      ...(isWinDevChannel || isPersonalEditionBuild
++        ? {}
++        : { publisherName: WINDOWS_RELEASE_PUBLISHER_NAMES })
+@@ -963 +979 @@ module.exports = {
+-    ...(isWinDevChannel ? { verifyUpdateCodeSignature: false } : {}),
++    ...(isWinDevChannel || isPersonalEditionBuild ? { verifyUpdateCodeSignature: false } : {}),
+@@ -1238,8 +1254,10 @@ module.exports = {
+-  publish: {
+-    provider: 'github',
+-    owner: 'stablyai',
+-    repo: devChannelRepo ?? 'orca',
+-    // Keep main-repo releases draft until release-cut verifies all assets; early --publish always would expose missing Windows installers.
+-    releaseType: devChannelRepo ? 'prerelease' : 'draft',
+-    ...getWindowsUpdateChannelPublishOptions()
+-  }
++  publish: isPersonalEditionBuild
++    ? undefined
++    : {
++        provider: 'github',
++        owner: 'stablyai',
++        repo: devChannelRepo ?? 'orca',
++        // Keep main-repo releases draft until release-cut verifies all assets; early --publish always would expose missing Windows installers.
++        releaseType: devChannelRepo ? 'prerelease' : 'draft',
++        ...getWindowsUpdateChannelPublishOptions()
++      }
+diff --git a/src/main/runtime/orchestration/coordinator/dispatch/coordinator-task-dispatch.ts b/src/main/runtime/orchestration/coordinator/dispatch/coordinator-task-dispatch.ts
+index 9fb4b96e0e58c3ef7e1471502c3d3ba04fabef16..02c0eae326a5dcead140a692d26930594add30d6 100644
+--- a/src/main/runtime/orchestration/coordinator/dispatch/coordinator-task-dispatch.ts
++++ b/src/main/runtime/orchestration/coordinator/dispatch/coordinator-task-dispatch.ts
+@@ -127,3 +127 @@ export async function dispatchTaskToWorker(params: {
+-  const usesBriefPointer = shouldUseWindowsDispatchBriefPointer({
+-    runsOnNativeWindows: cliTarget.runsOnNativeWindows
+-  })
++  const usesBriefPointer = shouldUseWindowsDispatchBriefPointer(cliTarget)
+diff --git a/src/main/runtime/orchestration/runtime-orchestration-part.ts b/src/main/runtime/orchestration/runtime-orchestration-part.ts
+index c591eef44d907235242d1bd89ab8ea08ab0e9858..84dc58fcf99abc1e014ef60e3c184e630de1bf8b 100644
+--- a/src/main/runtime/orchestration/runtime-orchestration-part.ts
++++ b/src/main/runtime/orchestration/runtime-orchestration-part.ts
+@@ -266 +266,2 @@ export class RuntimeOrchestrationPart implements RuntimeOrchestration {
+-      workerAgent: (party) => this.deps.host.service.orchestrationSenderNames.liveAgentOf(party),
++      workerAgent: (party) =>
++        this.deps.host.service.parts.mail.orchestrationSenderNames.liveAgentOf(party),
+diff --git a/src/main/runtime/orchestration/workers/launch/worker-dispatch-preamble.ts b/src/main/runtime/orchestration/workers/launch/worker-dispatch-preamble.ts
+index b3c6c1abfbb8ce1d851afad905b6f67163e71756..855395e32095ec4c0900a860011c8365e18e9424 100644
+--- a/src/main/runtime/orchestration/workers/launch/worker-dispatch-preamble.ts
++++ b/src/main/runtime/orchestration/workers/launch/worker-dispatch-preamble.ts
+@@ -2 +2 @@ import type { WorkerSelection } from '../../../../../shared/orchestration/worker
+-import { agentOrcaCli, type OrcaCliName } from './orchestration-cli-command'
++import { agentOrcaCli, type OrchestrationCliTarget } from './orchestration-cli-command'
+@@ -12 +12 @@ import { windowsSandboxCliEscalationRule } from '../../../../../shared/cli/windo
+-export type PreambleParams = {
++export type PreambleParams = Partial<OrchestrationCliTarget> & {
+@@ -24,8 +23,0 @@ export type PreambleParams = {
+-  // Packaged Linux desktops and WSL use orca-ide; other hosts retain their existing launcher.
+-  cliCommand?: OrcaCliName
+-  cliPath?: string
+-  agent?: string
+-  // Codex's Windows sandbox account cannot read Orca's install there (#49301).
+-  runsOnNativeWindows?: boolean
+-  // Antigravity's terminal sandbox blocks Orca runtime metadata/socket access (#55341).
+-  runsInAntigravity?: boolean
+@@ -67,0 +60,5 @@ function dispatchIdentityLines(params: PreambleParams): string {
++    ...(params.windowsToolShell
++      ? [
++          `For every Orca command below, set both environment variables in its tool shell and invoke the exact cli path from this JSON object: ${JSON.stringify(params.windowsToolShell)}`
++        ]
++      : []),
+diff --git a/src/main/runtime/rpc/callers/declared-rpc-callers.generated.ts b/src/main/runtime/rpc/callers/declared-rpc-callers.generated.ts
+index 34634d8f37aac67cf637662d793d41f256a565ec..b958bc97ca0687ed39946104ea0792a489d2dc4c 100644
+--- a/src/main/runtime/rpc/callers/declared-rpc-callers.generated.ts
++++ b/src/main/runtime/rpc/callers/declared-rpc-callers.generated.ts
+@@ -1238,0 +1239 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> =
++  'preflight.checkDoubaoSignIn': CALLERS_8,
+diff --git a/src/main/runtime/rpc/methods/host-management/environment-doctor.ts b/src/main/runtime/rpc/methods/host-management/environment-doctor.ts
+index ff955febf1d5a679886bb84271cbbaeea99d4960..9cb527b406efd4b2c015ca8a8f93fa71b1790ed7 100644
+--- a/src/main/runtime/rpc/methods/host-management/environment-doctor.ts
++++ b/src/main/runtime/rpc/methods/host-management/environment-doctor.ts
+@@ -16 +16 @@ export const ENVIRONMENT_DOCTOR_METHODS = [
+-    handler: async ({ path }): Promise<RpcResultByMethod['environment.doctor']> =>
++    handler: async ({ path }, { runtime }): Promise<RpcResultByMethod['environment.doctor']> =>
+@@ -19 +19,4 @@ export const ENVIRONMENT_DOCTOR_METHODS = [
+-        createHostEnvironmentDoctorDeps({ refreshShellPath: true })
++        createHostEnvironmentDoctorDeps({
++          refreshShellPath: true,
++          agentSettings: runtime.parts.host.requireStore().getSettings()
++        })
+diff --git a/src/main/runtime/rpc/methods/orchestration/runs/dispatch-methods.ts b/src/main/runtime/rpc/methods/orchestration/runs/dispatch-methods.ts
+index f818688ad85eeb15a92ea4a1314b2a34cf04f538..e87e789d7b4f2734cdff4f606ae39aa6364b01d5 100644
+--- a/src/main/runtime/rpc/methods/orchestration/runs/dispatch-methods.ts
++++ b/src/main/runtime/rpc/methods/orchestration/runs/dispatch-methods.ts
+@@ -187 +187,3 @@ export const ORCHESTRATION_DISPATCH_METHODS = [
+-        observedAgent
++        observedAgent,
++        undefined,
++        to
+@@ -214,3 +216 @@ export const ORCHESTRATION_DISPATCH_METHODS = [
+-            const usesBriefPointer = shouldUseWindowsDispatchBriefPointer({
+-              runsOnNativeWindows: cliTarget.runsOnNativeWindows
+-            })
++            const usesBriefPointer = shouldUseWindowsDispatchBriefPointer(cliTarget)
+diff --git a/src/main/runtime/rpc/methods/preflight/preflight.ts b/src/main/runtime/rpc/methods/preflight/preflight.ts
+index 91794d9171b19b40860f7c833527ac77b3d8ffce..bd65c8cf1a11b6155be175c8b460f40c6b4eb585 100644
+--- a/src/main/runtime/rpc/methods/preflight/preflight.ts
++++ b/src/main/runtime/rpc/methods/preflight/preflight.ts
+@@ -59 +59 @@ export const PREFLIGHT_METHODS = [
+-          agentSettings: runtime.requireStore().getSettings()
++          agentSettings: runtime.parts.host.requireStore().getSettings()
+diff --git a/src/main/runtime/rpc/server/pairing/pairing-parts.ts b/src/main/runtime/rpc/server/pairing/pairing-parts.ts
+index b1718497936a9df87d25b70cab147b0cda41234a..de325a9cc3e438f08a9d22604717403b4c52f604 100644
+--- a/src/main/runtime/rpc/server/pairing/pairing-parts.ts
++++ b/src/main/runtime/rpc/server/pairing/pairing-parts.ts
+@@ -32,0 +33 @@ type PairingPartsHost = {
++  pairingUserDataPath?: string
+@@ -42 +43,10 @@ export function createPairingParts(host: PairingPartsHost) {
+-  const { runtime, userDataPath, enableWebSocket, servesWebClient, transports, sockets } = host
++  const {
++    runtime,
++    userDataPath,
++    pairingUserDataPath,
++    enableWebSocket,
++    servesWebClient,
++    transports,
++    sockets
++  } = host
++  const pairingDataPath = pairingUserDataPath ?? userDataPath
+@@ -48 +58 @@ export function createPairingParts(host: PairingPartsHost) {
+-  const credentials = new RevokedCredentialCleanup(userDataPath, relayPairing)
++  const credentials = new RevokedCredentialCleanup(pairingDataPath, relayPairing)
+@@ -50 +60 @@ export function createPairingParts(host: PairingPartsHost) {
+-    userDataPath,
++    pairingDataPath,
+@@ -54 +64 @@ export function createPairingParts(host: PairingPartsHost) {
+-  const sourceRecorder = new AuthenticatedSourceRecorder(userDataPath)
++  const sourceRecorder = new AuthenticatedSourceRecorder(pairingDataPath)
+@@ -60,0 +71 @@ export function createPairingParts(host: PairingPartsHost) {
++    pairingUserDataPath: pairingDataPath,
+diff --git a/src/main/runtime/terminal/launch/doubao-launch-model-discovery.ts b/src/main/runtime/terminal/launch/doubao-launch-model-discovery.ts
+index 80c3a69299916b81e5af61cad57ecadc6fc38670..333cd804249046ef26895bf21dc9a49574cbab1f 100644
+--- a/src/main/runtime/terminal/launch/doubao-launch-model-discovery.ts
++++ b/src/main/runtime/terminal/launch/doubao-launch-model-discovery.ts
+@@ -18 +18 @@ export async function discoverDoubaoLaunchModels(
+-  const store = runtime.requireStore()
++  const store = runtime.parts.host.requireStore()
+diff --git a/src/main/workspaces/cleanup/scan/workspace-cleanup-scan-bot-holds.ts b/src/main/workspaces/cleanup/scan/workspace-cleanup-scan-bot-holds.ts
+index ee016a382265349d4cb558a33c997aa3cf1bb18d..b74db561911a8abd20c169a17aa63d91357ddae2 100644
+--- a/src/main/workspaces/cleanup/scan/workspace-cleanup-scan-bot-holds.ts
++++ b/src/main/workspaces/cleanup/scan/workspace-cleanup-scan-bot-holds.ts
+@@ -46,0 +47 @@ import { throwIfWorkspaceCleanupScanAborted } from './workspace-cleanup-scan-pri
++import { readLocalWorktreeMeta } from './workspace-cleanup-bot-ownership'
+@@ -218,3 +219 @@ export async function collectManualScanBotHoldsSnapshot(args: {
+-    const meta =
+-      store.peekWorktreeMetaForHost(summary.worktreeId, LOCAL_EXECUTION_HOST_ID) ??
+-      store.getWorktreeMeta(summary.worktreeId)
++    const meta = readLocalWorktreeMeta(store, summary.worktreeId)
+diff --git a/src/renderer/src/components/agent/agent-launch-picker-host-reads.ts b/src/renderer/src/components/agent/agent-launch-picker-host-reads.ts
+index c8a67faf82df0a9301b844cdd06cf3e823fd05af..1cbf2b9a13a386e3bde2e1c80ad87a3991f9c3ac 100644
+--- a/src/renderer/src/components/agent/agent-launch-picker-host-reads.ts
++++ b/src/renderer/src/components/agent/agent-launch-picker-host-reads.ts
+@@ -53,2 +53,5 @@ export function agentPickerModelCatalogReads(
+-      if (cliDiscoveryRuntime && agentPickerListsCliModels(entry)) {
+-        return readAgentPickerCliModelCatalog(entry.agent, cliDiscoveryRuntime)
++      if (
++        cliDiscoveryRuntime &&
++        agentPickerListsCliModels(entry, cliDiscoveryRuntime.connectionId)
++      ) {
++        return readAgentPickerCliModelCatalog(entry.agent, cliDiscoveryRuntime, signal)
+@@ -134 +137,3 @@ export function agentPickerModelCatalogReads(
+-      !(cliDiscoveryRuntime && agentPickerListsCliModels(entry)) &&
++      !(
++        cliDiscoveryRuntime && agentPickerListsCliModels(entry, cliDiscoveryRuntime.connectionId)
++      ) &&
+diff --git a/src/shared/rpc-contract/terminal/terminal-rpc-results.ts b/src/shared/rpc-contract/terminal/terminal-rpc-results.ts
+index 883f407ad9faf5b434375863cc36223b109198bc..63bd25f0e62872b90b8ba669c6712c17112ecc03 100644
+--- a/src/shared/rpc-contract/terminal/terminal-rpc-results.ts
++++ b/src/shared/rpc-contract/terminal/terminal-rpc-results.ts
+@@ -42 +41,0 @@ export type TerminalRpcResults = {
+-  'terminal.ensureAgentSession': RuntimeEnsureAgentSessionResult

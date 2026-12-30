@@ -1,0 +1,142 @@
+name: Orca Doubao for Windows
+on:
+  push:
+    branches: [codex/doubao-windows]
+    paths-ignore:
+      - '.github/doubao-sync/**'
+      - '.github/workflows/doubao-sync.yml'
+      - '.github/workflows/doubao-windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: orca-doubao-windows
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'Chenmo0414/orca' && github.ref == 'refs/heads/codex/doubao-windows'
+    runs-on: windows-2022
+    timeout-minutes: 95
+    env:
+      ORCA_BACKGROUND_LAUNCH: '1'
+      NODE_OPTIONS: --max-old-space-size=6144
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 8
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version-file: config/.bun-version
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+      - name: Install locked dependencies
+        run: |
+          npm install -g pnpm@12.18.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          pnpm install --frozen-lockfile
+      - uses: ./.github/actions/install-mobile-dependencies
+      - name: Resolve the last published commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $previous = gh api "repos/$env:GITHUB_REPOSITORY/releases/latest" --jq .target_commitish
+          if ($LASTEXITCODE -or $previous -notmatch '^[a-f0-9]{40}$') { throw 'No release baseline' }
+          git merge-base --is-ancestor $previous HEAD
+          if ($LASTEXITCODE) { throw 'Release baseline is outside checkout history' }
+          $base = $previous
+          if (Test-Path '.orca-upstream.json') {
+            $record = Get-Content -Encoding utf8 -Raw .orca-upstream.json | ConvertFrom-Json
+            if ($record.commit -notmatch '^[a-f0-9]{40}$' -or $record.tag -notmatch '^v\d+\.\d+\.\d+$') { throw 'Invalid upstream metadata' }
+            $tag = gh api repos/stablyai/orca/releases/latest --jq .tag_name
+            if ($LASTEXITCODE -or $tag -ne $record.tag) { throw 'Official release changed before build' }
+            $currentVersion = (Get-Content -Encoding utf8 -Raw package.json | ConvertFrom-Json).version
+            if ($record.tag -ne "v$currentVersion") { throw 'Wrong package version' }
+            $parents = (git show -s --format=%P HEAD) -split ' '
+            if ($parents.Count -eq 2 -and $parents[1] -eq $record.commit) {
+              $base = $record.commit
+            }
+          }
+          "ORCA_RELEASE_BASE=$base" >> $env:GITHUB_ENV
+      - name: Check release changes on a clean Windows host
+        run: pnpm check:changed --base=$env:ORCA_RELEASE_BASE --maxWorkers=2
+      - name: Check Doubao and session safety
+        run: pnpm test src/main/doubao/doubao-acp-launch-spec.test.ts src/main/ipc/filesystem/reads/personal-z-chat-image.test.ts src/main/startup/profile-startup/personal-shared-data-preflight.test.ts src/shared/app-lifecycle/identity/personal-edition.test.ts --maxWorkers=2
+      - name: Build desktop, mobile web and CLI
+        run: |
+          $base = (Get-Content -Raw -Encoding utf8 package.json | ConvertFrom-Json).version
+          $version = "$base-personal.$env:GITHUB_RUN_NUMBER"
+          "ORCA_PERSONAL_VERSION=$version" >> $env:GITHUB_ENV
+          node config/scripts/personal-edition/build-personal-portable.mjs --mode lite-portable --install-root "$env:RUNNER_TEMP/orca" --version $version --upstream-tag "v$base"
+      - name: Build and verify the installer and the managed archive
+        run: node config/scripts/personal-edition/package-windows.mjs "$env:RUNNER_TEMP/orca" $env:ORCA_PERSONAL_VERSION
+      - name: Verify installation on the disposable Windows runner
+        run: |
+          $installer = (Get-Item "dist/doubao/Orca-Doubao-*-x64.exe").FullName
+          $root = Join-Path $env:LOCALAPPDATA 'Programs/orca-doubao'
+          $official = Join-Path $env:LOCALAPPDATA 'Programs/orca'
+          if ((Test-Path $official) -or (Test-Path $root)) { throw 'Expected a clean installer test environment' }
+          $process = Start-Process -FilePath $installer -ArgumentList '/S' -PassThru -WindowStyle Hidden
+          if (!$process.WaitForExit(180000) -or $process.ExitCode -ne 0) { throw 'Installer failed' }
+          if (Test-Path $official) { throw 'Installer touched the upstream application directory' }
+          $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Orca Doubao.lnk'
+          $target = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcut).TargetPath
+          if ($target -ne [IO.Path]::GetFullPath("$root/OrcaDoubao.exe")) { throw 'Incorrect Start menu shortcut' }
+          $pkg = Get-Content -Encoding utf8 -Raw "$root/resources/app/package.json" | ConvertFrom-Json
+          if ($pkg.version -ne $env:ORCA_PERSONAL_VERSION -or $pkg.name -ne 'orca-doubao' -or $pkg.orcaPersonalEdition -ne $true) { throw 'Installed metadata mismatch' }
+          if (!(Test-Path "$root/OrcaDoubao.exe") -or !(Test-Path "$root/resources/bin/orca.exe")) { throw 'Application or CLI missing' }
+          if ($pkg.main -ne './desktop-entry.mjs' -or !(Test-Path "$root/resources/app/desktop-entry.mjs")) { throw 'Managed desktop entry missing' }
+          if (!(Test-Path "$root/resources/app/out/main/personal-profile-worker-entry.js")) { throw 'Profile safety worker missing' }
+          if ((Get-Item "$root/OrcaDoubao.exe").VersionInfo.ProductName -ne 'Orca Doubao') { throw 'Incorrect executable branding' }
+          node --input-type=module -e 'import {verifyWindowsIcon} from "./config/scripts/personal-edition/brand-windows-executable.mjs";verifyWindowsIcon(process.argv[1])' "$root/OrcaDoubao.exe"
+          if ($LASTEXITCODE) { throw 'Missing embedded application icon' }
+          if (!(Select-String -SimpleMatch 'https://github.com/Chenmo0414/orca/releases/latest/download/' -Quiet -Path "$root/resources/app-update.yml")) { throw 'Unexpected update provider' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64
+          path: |
+            dist/doubao/*.exe
+            dist/doubao/*.exe.blockmap
+            dist/doubao/*.zip
+            dist/doubao/latest.yml
+            dist/doubao/SHA256SUMS.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-x64
+          path: release
+      - name: Publish the complete release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release
+          sha256sum --check SHA256SUMS.txt
+          version=$(sed -n 's/^version: //p' latest.yml)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-personal\.[0-9]+$ ]]
+          test -s "Orca-Doubao-$version-x64.exe"
+          test -s "Orca-Doubao-$version-x64.exe.blockmap"
+          test -s "Orca-Personal-$version-x64.zip"
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/codex/doubao-windows" --jq .object.sha)" = "$GITHUB_SHA"
+          source_tag="v${version%-personal.*}"
+          test "$(gh api repos/stablyai/orca/releases/latest --jq .tag_name)" = "$source_tag"
+          gh release create "v$version" --target "$GITHUB_SHA" --draft --title "Orca 豆包版 $version · Windows x64" --notes "基于上游 Orca $source_tag 的社区分叉，主要增加豆包 CLI 支持，包括终端 Worker、ACP 对话、模型选择和历史会话续接。请自行安装并登录豆包 CLI。托管版现可从设置检查更新，配套守护程序负责校验、备份和空闲切换。资料库检查和备份已移到独立工作线程，防止长时间阻塞桌面。安装版默认使用独立资料，已注册托管入口的电脑会回到原有会话、Bot 和自动化。首次安装请下载 Orca-Doubao 开头的 EXE，之后可在独立版内检查并下载更新，空闲时重启安装。Windows 安装包未做 Authenticode 签名，请核对 SHA256SUMS.txt。ZIP 仅供独立托管环境验证，不要覆盖正在运行的目录。非官方发行版，手机真机兼容性需单独验证。" ./*
+          gh release edit "v$version" --draft=false --latest
