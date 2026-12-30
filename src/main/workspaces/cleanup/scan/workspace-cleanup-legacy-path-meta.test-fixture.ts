@@ -163,15 +163,23 @@ type RemoveOptions = { beforePtyStop?: () => Promise<void> | void }
 function createRuntime(probe: RuntimeProbe): OrcaRuntimeService {
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: The isolated cleanup fixture supplies only the methods exercised by this scan.
   return {
-    getExistingOrchestrationDb: () => null,
-    getLocalProvider: () => ({ listProcesses: async () => [] }),
     parts: {
+      orchestration: {
+        getExistingOrchestrationDb: () => null,
+        listOrchestrationWorkerServers: async () => []
+      },
+      host: {
+        getLocalProvider: () => ({ listProcesses: async () => [] }),
+        readStoreInstallationId: async () => undefined
+      },
+      bots: { botItems: null },
       projects: { resolveLineageForWorktreeCreate: async () => undefined },
       catalog: {
         invalidateWorktreeCatalog: () => undefined,
         listRepos: () => []
       },
       events: {
+        clientEvents: { on: () => () => {} },
         notifyWorktreesChangedForRemoteClients: () => undefined,
         notifyWorkspaceCleanupRunFinished: () => undefined
       },

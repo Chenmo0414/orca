@@ -9,6 +9,7 @@ import { agentSessionFailureFact } from '#shared/agent-session/failures/agent-se
 import { agentSessionFailureWords } from '#shared/agent-session/failures/agent-session-failure-words'
 import { AGENT_JOURNAL_THREAD_SCOPE } from '#shared/agent-session/journal/agent-session-journal-types'
 import type { ProviderRateLimits } from '#shared/agent-usage/rate-limits/rate-limit-types'
+import type * as DistroCatalog from '../../../../wsl/discovery/distro-catalog'
 import type { AutomaticSwitchAdapter } from '../../../../providers/accounts/automatic-switch-adapter'
 import type { UsageLimitSweepDeps } from '../../recovery/structured-agent-session-host-background'
 import { usageLimitAccountSources } from '../../../../runtime/agent-session/installation/usage-limit-account-usage'
@@ -632,6 +633,11 @@ it.each(
 )
 
 it('does not wait for another account in a chat that cannot switch', async () => {
+  const catalog: typeof DistroCatalog = await import('../../../../wsl/discovery/distro-catalog')
+  const running = vi.spyOn(catalog, 'listRunningWslDistrosAsync').mockResolvedValue(['Ubuntu'])
+  onTestFinished(() => {
+    running.mockRestore()
+  })
   const chat = await manualPickChat({ reset: null, switchingOn: true })
   const mail = await chat.queueAgent('check the build', mailNotice())
   chat.waits.otherBackAt = NOW + 9_999 * MINUTE

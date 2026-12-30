@@ -101,6 +101,10 @@ afterEach(cleanup)
 
 async function startWorker(options?: { asleep?: boolean; distro?: string }) {
   await cleanup()
+  if (options?.distro) {
+    runningDistros.mockResolvedValue([options.distro])
+    await resolveRunningWslDistros(runningDistros, { startedAfter: performance.now() })
+  }
   const database = new OrchestrationDb(':memory:')
   db = database
   const run = database.runs.createRun({
@@ -539,6 +543,8 @@ it.each(['in db', 'in journal'])(
     const dispatches = current.dispatch.mock.calls.length
 
     Object.defineProperty(process, 'platform', { value: 'win32' })
+    runningDistros.mockResolvedValue([])
+    await resolveRunningWslDistros(runningDistros, { startedAfter: performance.now() })
     const { offered, passes } = worker.runBootRedrive()
     expect(offered).toEqual([mailbox])
     await Promise.all(passes)
@@ -572,6 +578,8 @@ it.each(['the distro runs', 'a person sends it'])(
     expect(card?.state).toBe('waiting')
 
     Object.defineProperty(process, 'platform', { value: 'win32' })
+    runningDistros.mockResolvedValue([])
+    await resolveRunningWslDistros(runningDistros, { startedAfter: performance.now() })
     await worker.finishTurn('success')
     await current.host.queued.refresh.andDeliver(SESSION)
     expect(await current.drafts()).toEqual([card])

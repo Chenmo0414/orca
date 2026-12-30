@@ -1,5 +1,6 @@
 import type { AutomaticSwitchStop } from './automatic-switch-adapter'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { createWindowsCredentialStage } from '#shared/secure-storage/windows-credential-file-io'
 import { join } from 'node:path'
 import { expect } from 'vitest'
 import { getDefaultSettings } from '../../../shared/orca-profiles/constants'
@@ -91,7 +92,9 @@ export async function createAgyHarness(
   }
   const activeCred =
     vault.accounts.find((a) => a.id === vault.selectedAccountId)?.credentials ?? SOURCE
-  await writeFile(path, activeCred, { mode: 0o600 })
+  await (process.platform === 'win32'
+    ? createWindowsCredentialStage(path, activeCred, true)
+    : writeFile(path, activeCred, { mode: 0o600 }))
   let settings = getDefaultSettings(root)
   settings.automaticAccountSwitching = true
   const store: AntigravityAccountStore = {

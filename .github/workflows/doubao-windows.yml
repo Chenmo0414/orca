@@ -66,7 +66,17 @@ jobs:
             if ($previousVersion -ne $currentVersion) { $base = $record.commit }
           }
           "ORCA_RELEASE_BASE=$base" >> $env:GITHUB_ENV
+          "ORCA_RELEASE_BASE_COMMIT=$previous" >> $env:GITHUB_ENV
+      - name: Use a local Windows test workspace
+        run: |
+          $local = [Environment]::GetFolderPath('LocalApplicationData')
+          if ([IO.Path]::GetPathRoot($local) -ne "$env:SystemDrive\") { throw 'Test drive is not the local system drive' }
+          $scratch = New-Item -ItemType Directory -Path (Join-Path $local "OrcaCI-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT")
+          "TEMP=$($scratch.FullName)" >> $env:GITHUB_ENV
+          "TMP=$($scratch.FullName)" >> $env:GITHUB_ENV
       - name: Check release changes on a clean Windows host
+        env:
+          ORCA_RELEASE_DIAGNOSTICS: '1'
         run: pnpm check:changed --base=$env:ORCA_RELEASE_BASE --maxWorkers=2
       - name: Check Doubao and session safety
         run: pnpm test src/main/doubao/doubao-acp-launch-spec.test.ts src/main/ipc/filesystem/reads/personal-z-chat-image.test.ts src/main/startup/profile-startup/personal-shared-data-preflight.test.ts src/shared/app-lifecycle/identity/personal-edition.test.ts --maxWorkers=2
@@ -99,6 +109,26 @@ jobs:
           node --input-type=module -e 'import {verifyWindowsIcon} from "./config/scripts/personal-edition/brand-windows-executable.mjs";verifyWindowsIcon(process.argv[1])' "$root/OrcaDoubao.exe"
           if ($LASTEXITCODE) { throw 'Missing embedded application icon' }
           if (!(Select-String -SimpleMatch 'https://github.com/Chenmo0414/orca/releases/latest/download/' -Quiet -Path "$root/resources/app-update.yml")) { throw 'Unexpected update provider' }
+      - name: Verify upgrade and rollback against the previous Windows release
+        timeout-minutes: 12
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $release = gh api "repos/$env:GITHUB_REPOSITORY/releases/latest" | ConvertFrom-Json
+          if ($LASTEXITCODE -or $release.target_commitish -ne $env:ORCA_RELEASE_BASE_COMMIT -or $release.tag_name -notmatch '^v\d+\.\d+\.\d+-personal\.\d+$') { throw 'Release baseline moved' }
+          $prior = $release.tag_name.Substring(1)
+          $file = "Orca-Personal-$prior-x64.zip"
+          $asset = @($release.assets | Where-Object { $_.name -eq $file -and $_.state -eq 'uploaded' })
+          if ($asset.Count -ne 1 -or $asset[0].digest -notmatch '^sha256:[a-f0-9]{64}$') { throw 'Cannot authenticate previous archive' }
+          $inbox = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/portable-cycle-archives"
+          gh release download $release.tag_name --repo $env:GITHUB_REPOSITORY --pattern $file --dir $inbox.FullName
+          if ($LASTEXITCODE) { throw 'Previous archive not available' }
+          Remove-Item Env:GH_TOKEN
+          $candidate = "Orca-Personal-$env:ORCA_PERSONAL_VERSION-x64.zip"
+          $payload = Copy-Item -LiteralPath "dist/doubao/$candidate" -Destination $inbox.FullName -PassThru
+          $digest = (Get-FileHash -LiteralPath $payload.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          $previousDigest = $asset[0].digest.Substring(7)
+          node .github/doubao-sync/portable-cycle.mjs $prior $previousDigest $env:ORCA_PERSONAL_VERSION $digest $inbox.FullName
       - uses: actions/upload-artifact@v4
         with:
           name: windows-x64

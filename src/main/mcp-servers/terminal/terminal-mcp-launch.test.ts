@@ -99,7 +99,12 @@ describe('the host list in an agent terminal', () => {
     const input = launch('claude', 'claude --foo')
     const { command } = await withTerminalMcpServers(input, { relay, hostFolder })
 
-    const file = /--mcp-config=([^' ]+)/.exec(command ?? '')?.[1]
+    const parsed = tokenizeStartupCommand(command!, 'posix')
+    const file = parsed.ok
+      ? parsed.tokens
+          .find((token) => token.startsWith('--mcp-config='))
+          ?.slice('--mcp-config='.length)
+      : undefined
     expect(file).toBeDefined()
     expect(command).not.toContain(TOKEN)
     expect(command).not.toContain('hunter2')

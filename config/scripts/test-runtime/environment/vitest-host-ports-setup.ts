@@ -9,7 +9,7 @@ import {
 import { setSecretStore } from '../../../../src/shared/secure-storage/secret-store'
 
 // The harness owns its directory even when a suite replaces the fs module.
-const { mkdtempSync, rmSync } = process.getBuiltinModule('node:fs')
+const { existsSync, mkdtempSync, rmSync } = process.getBuiltinModule('node:fs')
 
 // Install benign host ports before tests; production correctly throws before entry installs them, while suites can override defaults afterward.
 
@@ -22,7 +22,18 @@ function userDataPath(): string {
 
 afterAll(() => {
   if (userData) {
-    rmSync(userData, { recursive: true, force: true })
+    try {
+      rmSync(userData, { recursive: true, force: true })
+    } catch (error) {
+      // A Windows SQLite handle may close only on worker exit, before the launcher sweeps its root.
+      if (
+        process.platform !== 'win32' ||
+        !(error instanceof Error && 'code' in error && error.code === 'EBUSY') ||
+        !existsSync(join(tmpdir(), '.orca-vitest-run'))
+      ) {
+        throw error
+      }
+    }
   }
 })
 

@@ -27,7 +27,10 @@ import { threadArguments } from '../../tool-invocation/few-files-threads.mjs'
 import { isRatchetScript } from '../../static-analysis/ratchet-runner/ratchet-script-name.mjs'
 import { resolveOxcCliInvocation } from '../../tool-invocation/oxc-cli-invocation.mjs'
 
-const OUTPUT_TAIL_LINES = 200
+const OUTPUT_TAIL_LINES =
+  process.env.GITHUB_ACTIONS === 'true' && process.env.ORCA_RELEASE_DIAGNOSTICS === '1'
+    ? 20_000
+    : 200
 const HEARTBEAT_MS = 60_000
 const DEFAULT_STEP_TIMEOUT_MINUTES = 30
 // Windows caps a command line near 32K characters; past this, lint the whole tree instead.
