@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          fetch-depth: 8
+          fetch-depth: 32
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
         with:
           bun-version-file: config/.bun-version
@@ -59,10 +59,11 @@ jobs:
             if ($LASTEXITCODE -or $tag -ne $record.tag) { throw 'Official release changed before build' }
             $currentVersion = (Get-Content -Encoding utf8 -Raw package.json | ConvertFrom-Json).version
             if ($record.tag -ne "v$currentVersion") { throw 'Wrong package version' }
-            $parents = (git show -s --format=%P HEAD) -split ' '
-            if ($parents.Count -eq 2 -and $parents[1] -eq $record.commit) {
-              $base = $record.commit
-            }
+            git merge-base --is-ancestor $record.commit HEAD
+            if ($LASTEXITCODE) { throw 'Cannot verify upstream ancestry' }
+            $previousVersion = (git show "${previous}:package.json" | Out-String | ConvertFrom-Json).version
+            if ($LASTEXITCODE -or !$previousVersion) { throw 'Invalid previous package' }
+            if ($previousVersion -ne $currentVersion) { $base = $record.commit }
           }
           "ORCA_RELEASE_BASE=$base" >> $env:GITHUB_ENV
       - name: Check release changes on a clean Windows host

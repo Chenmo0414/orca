@@ -1,4 +1,5 @@
 import type { TuiAgent } from '../../agent-launch/catalog/tui-agent'
+import type { DoubaoSignInStatus } from '../../agent-launch/installation/doubao-sign-in-status'
 import type { AgentSessionModelCatalogResult } from '../../agent-session/agent-session-wire'
 import type { GlobalSettings } from '../../settings/global-settings-types'
 import type {
@@ -69,6 +70,7 @@ export type InstalledAgentsReply = {
 export type PreflightRpcResults = {
   'preflight.agentModels': AgentSessionModelCatalogResult
   'preflight.check': PreflightStatus
+  'preflight.checkDoubaoSignIn': { status: DoubaoSignInStatus }
   /** The launch context answers only a call that names a `project`. */
   'preflight.detectAgents': TuiAgent[] | ProjectLaunchContext
   'preflight.detectRemoteAgents': TuiAgent[]

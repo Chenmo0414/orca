@@ -11,6 +11,7 @@ import { structuredAgentSessionHostSupports } from '@/runtime/native-chat/host-c
 import { runtimeRpcTargetForAuthorityKey } from '@/runtime/rpc/targets/runtime-client-target'
 import { toRuntimeWorktreeSelector } from '@/runtime/rpc/targets/runtime-worktree-selector'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
+import { HOSTS_BEFORE, isMethodMissing } from '#shared/older-versions/hosts-before'
 import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
 import { useAppStore } from '@/store/index'
 import type { WorkspaceOwnerState } from '@/lib/workspace/ownership/worktree-runtime-owner-state'
@@ -63,8 +64,8 @@ export async function resumeDoubaoSessionById(
       })
     } catch (error) {
       if (
-        (error instanceof RuntimeRpcCallError &&
-          (error.code === 'agent_session_legacy_required' || error.code === 'method_not_found')) ||
+        isMethodMissing(error, HOSTS_BEFORE.v1_4_151) ||
+        (error instanceof RuntimeRpcCallError && error.code === 'agent_session_legacy_required') ||
         (error instanceof Error && error.message === 'agent_session_legacy_required')
       ) {
         throw new Error(agentLaunchRecoveryMessage('updateServer'), { cause: error })

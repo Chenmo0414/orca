@@ -47,7 +47,7 @@ function DoubaoSignInProbe({
   const verify = async () => {
     setStatus('checking')
     try {
-      const result = await callRuntimeRpc<{ status: DoubaoSignInStatus }>(
+      const result = await callRuntimeRpc(
         environmentId ? { kind: 'environment', environmentId } : { kind: 'local' },
         'preflight.checkDoubaoSignIn',
         undefined,

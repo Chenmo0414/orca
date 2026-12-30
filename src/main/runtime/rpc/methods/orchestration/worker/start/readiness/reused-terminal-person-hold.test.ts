@@ -244,8 +244,16 @@ async function followUp(
   }
 }
 
-function briefsTyped({ write }: Pick<Awaited<ReturnType<typeof followUp>>, 'write'>): number {
-  return write.mock.calls.filter(([, data]) => String(data).includes('next work')).length
+function briefsTyped({
+  write,
+  dispatchId
+}: Pick<Awaited<ReturnType<typeof followUp>>, 'write' | 'dispatchId'>): number {
+  return write.mock.calls.filter(([, data]) => {
+    const text = String(data)
+    return (
+      text.includes('next work') || text.includes(`orchestration brief --dispatch ${dispatchId}`)
+    )
+  }).length
 }
 
 it('holds a follow-up behind an open question past the deadline, says so once, then hands it over once', async () => {

@@ -69,8 +69,8 @@ export function createWorkerReleaseFixture(store?: RuntimeStore) {
     async (handle) => ({ handle, worktreeId: 'repo::worktree', status: 'running' }) as never
   )
   vi.spyOn(runtime.parts.catalog, 'showManagedTerminalWorkspace').mockResolvedValue(
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: worker start reads only the workspace id.
-    { id: 'repo::worktree' } as never
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: worker admission reads the workspace id and checks its path for WSL.
+    { id: 'repo::worktree', path: process.cwd() } as never
   )
   vi.spyOn(runtime.parts.launches, 'createTerminal').mockResolvedValue({
     handle: 'term_worker',
