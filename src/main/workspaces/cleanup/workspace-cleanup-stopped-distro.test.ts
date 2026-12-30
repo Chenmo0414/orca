@@ -1,6 +1,6 @@
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
 import type * as WorktreeRecords from '../../git/worktrees/catalog/worktree-list-from-records'
 import { listWorktreesStrict } from '../../git/worktrees/catalog/worktree-listing'
@@ -83,7 +83,12 @@ it('looks at nothing in a stopped distro, and still reads the others', async () 
     relativePath,
     branch: name
   })
-  const multiId = `repo-1::${join(root, 'multi')}`
+  const listed = await listWorktreesStrict(path)
+  const multiPath = listed.find((worktree) => basename(worktree.path) === 'multi')?.path
+  if (!multiPath) {
+    throw new Error('Missing multi-repo checkout')
+  }
+  const multiId = `repo-1::${multiPath}`
   const multi = mergeWorktreeMetaForWrite(undefined, {
     taskFolderMembers: [checkout('.', 'multi'), checkout('stopped-member', 'member')]
   })
@@ -98,7 +103,7 @@ it('looks at nothing in a stopped distro, and still reads the others', async () 
     getSettings: () => ({}),
     getGitHubCache: () => ({ pr: {}, issue: {} })
   })
-  const worktreeIds = (await listWorktreesStrict(path))
+  const worktreeIds = listed
     .filter((worktree) => !worktree.isMainWorktree)
     .map((worktree) => `${repo.id}::${worktree.path}`)
 
