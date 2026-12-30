@@ -1,0 +1,17 @@
+{
+  "previous": "27524a42ce82a97ec55cf1ea27f0c7c4179a1dd2",
+  "next": "34283ef696c52425cdcc9b72a966585890ca8aef",
+  "reviewedBase": "d9458326d01bf6e14e64b46a054bd35b770d480c",
+  "conflicts": [
+    "config/electron-builder.config.cjs",
+    "src/main/runtime/orchestration/coordinator/dispatch/coordinator-task-dispatch.ts",
+    "src/main/runtime/orchestration/workers/launch/worker-dispatch-preamble.ts",
+    "src/main/runtime/rpc/callers/declared-rpc-callers.generated.ts",
+    "src/main/runtime/rpc/methods/host-management/environment-doctor.ts",
+    "src/main/runtime/rpc/methods/orchestration/runs/dispatch-methods.ts",
+    "src/main/runtime/rpc/server/pairing/pairing-parts.ts",
+    "src/main/workspaces/cleanup/scan/workspace-cleanup-scan-bot-holds.ts",
+    "src/renderer/src/components/agent/agent-launch-picker-host-reads.ts"
+  ],
+  "outputTree": "214de850b8d54844c1eceab2e8d23cde12c269cf"
+}

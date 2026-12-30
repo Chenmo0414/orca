@@ -2,6 +2,10 @@ name: Orca Doubao for Windows
 on:
   push:
     branches: [codex/doubao-windows]
+    paths-ignore:
+      - '.github/doubao-sync/**'
+      - '.github/workflows/doubao-sync.yml'
+      - '.github/workflows/doubao-windows.yml'
   workflow_dispatch:
 
 permissions:
@@ -26,7 +30,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          fetch-depth: 32
+          fetch-depth: 8
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
         with:
           bun-version-file: config/.bun-version
@@ -47,7 +51,20 @@ jobs:
           if ($LASTEXITCODE -or $previous -notmatch '^[a-f0-9]{40}$') { throw 'No release baseline' }
           git merge-base --is-ancestor $previous HEAD
           if ($LASTEXITCODE) { throw 'Release baseline is outside checkout history' }
-          "ORCA_RELEASE_BASE=$previous" >> $env:GITHUB_ENV
+          $base = $previous
+          if (Test-Path '.orca-upstream.json') {
+            $record = Get-Content -Encoding utf8 -Raw .orca-upstream.json | ConvertFrom-Json
+            if ($record.commit -notmatch '^[a-f0-9]{40}$' -or $record.tag -notmatch '^v\d+\.\d+\.\d+$') { throw 'Invalid upstream metadata' }
+            $tag = gh api repos/stablyai/orca/releases/latest --jq .tag_name
+            if ($LASTEXITCODE -or $tag -ne $record.tag) { throw 'Official release changed before build' }
+            $currentVersion = (Get-Content -Encoding utf8 -Raw package.json | ConvertFrom-Json).version
+            if ($record.tag -ne "v$currentVersion") { throw 'Wrong package version' }
+            $parents = (git show -s --format=%P HEAD) -split ' '
+            if ($parents.Count -eq 2 -and $parents[1] -eq $record.commit) {
+              $base = $record.commit
+            }
+          }
+          "ORCA_RELEASE_BASE=$base" >> $env:GITHUB_ENV
       - name: Check release changes on a clean Windows host
         run: pnpm check:changed --base=$env:ORCA_RELEASE_BASE --maxWorkers=2
       - name: Check Doubao and session safety
@@ -119,5 +136,7 @@ jobs:
           test -s "Orca-Doubao-$version-x64.exe.blockmap"
           test -s "Orca-Personal-$version-x64.zip"
           test "$(gh api "repos/$GH_REPO/git/ref/heads/codex/doubao-windows" --jq .object.sha)" = "$GITHUB_SHA"
-          gh release create "v$version" --target "$GITHUB_SHA" --draft --title "Orca 豆包版 $version · Windows x64" --notes "基于上游 Orca 的社区分叉，主要增加豆包 CLI 支持，包括终端 Worker、ACP 对话、模型选择和历史会话续接。请自行安装并登录豆包 CLI。托管版现可从设置检查更新，配套守护程序负责校验、备份和空闲切换。资料库检查和备份已移到独立工作线程，防止长时间阻塞桌面。安装版默认使用独立资料，已注册托管入口的电脑会回到原有会话、Bot 和自动化。首次安装请下载 Orca-Doubao 开头的 EXE，之后可在独立版内检查并下载更新，空闲时重启安装。Windows 安装包未做 Authenticode 签名，请核对 SHA256SUMS.txt。ZIP 仅供独立托管环境验证，不要覆盖正在运行的目录。非官方发行版，手机真机兼容性需单独验证。" ./*
+          source_tag="v${version%-personal.*}"
+          test "$(gh api repos/stablyai/orca/releases/latest --jq .tag_name)" = "$source_tag"
+          gh release create "v$version" --target "$GITHUB_SHA" --draft --title "Orca 豆包版 $version · Windows x64" --notes "基于上游 Orca $source_tag 的社区分叉，主要增加豆包 CLI 支持，包括终端 Worker、ACP 对话、模型选择和历史会话续接。请自行安装并登录豆包 CLI。托管版现可从设置检查更新，配套守护程序负责校验、备份和空闲切换。资料库检查和备份已移到独立工作线程，防止长时间阻塞桌面。安装版默认使用独立资料，已注册托管入口的电脑会回到原有会话、Bot 和自动化。首次安装请下载 Orca-Doubao 开头的 EXE，之后可在独立版内检查并下载更新，空闲时重启安装。Windows 安装包未做 Authenticode 签名，请核对 SHA256SUMS.txt。ZIP 仅供独立托管环境验证，不要覆盖正在运行的目录。非官方发行版，手机真机兼容性需单独验证。" ./*
           gh release edit "v$version" --draft=false --latest

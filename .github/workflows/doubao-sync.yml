@@ -1,0 +1,62 @@
+name: Sync stable Orca into Doubao
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/doubao-sync.yml'
+      - '.github/doubao-sync/**'
+permissions:
+  contents: read
+concurrency:
+  group: orca-doubao-upstream
+  cancel-in-progress: false
+jobs:
+  integrate:
+    if: github.repository == 'Chenmo0414/orca' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - name: Check upstream version before checkout
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          upstream=$(gh api repos/stablyai/orca/releases/latest --jq .tag_name)
+          installed=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          [[ "$upstream" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$installed" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-personal\.[0-9]+$ ]]
+          echo "$upstream compared with $installed" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$upstream" != "${installed%-personal.*}" ]]; then echo 'needed=true' >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.latest.outputs.needed == 'true'
+        with:
+          persist-credentials: true
+      - name: Merge only verified official releases
+        if: steps.latest.outputs.needed == 'true'
+        id: sync
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node .github/doubao-sync/sync.mjs
+      - name: Trigger the guarded Windows release
+        if: steps.sync.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ steps.sync.outputs.sha }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/codex/doubao-windows" --jq .object.sha)" = "$COMMIT"
+          gh workflow run doubao-windows.yml --ref codex/doubao-windows
+          echo "Requested a Windows build at $COMMIT" >> "$GITHUB_STEP_SUMMARY"
+      - name: Notify on sync failure
+        if: failure()
+        run: |
+          echo "::error::Automatic Orca integration stopped. Inspect the failing step. No installer is released by the sync job."
+          echo "The automatic sync failed. Inspect the [run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)." >> "$GITHUB_STEP_SUMMARY"
