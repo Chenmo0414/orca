@@ -1,0 +1,7 @@
+{
+  "tag": "v1.4.327",
+  "commit": "34283ef696c52425cdcc9b72a966585890ca8aef",
+  "previous": "v1.4.326",
+  "base": "27524a42ce82a97ec55cf1ea27f0c7c4179a1dd2",
+  "release": "https://github.com/stablyai/orca/releases/tag/v1.4.327"
+}

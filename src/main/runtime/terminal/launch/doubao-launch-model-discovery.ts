@@ -15,7 +15,7 @@ export async function discoverDoubaoLaunchModels(
   target: { repo: string } | { worktree: string; expectedConnectionId?: string },
   commandOverride?: string
 ): Promise<DiscoverCommitMessageModelsResult> {
-  const store = runtime.requireStore()
+  const store = runtime.parts.host.requireStore()
   const settings = store.getSettings()
   const expectedConnectionId = 'worktree' in target ? target.expectedConnectionId : undefined
   const scope =

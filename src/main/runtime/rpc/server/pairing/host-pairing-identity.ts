@@ -6,7 +6,8 @@ import {
   type HostIdentityOutcome
 } from '../../../host-instance-identity'
 import { publishHostDescriptor } from '../../../hosts/platform-probe/host-descriptor'
-import type { OrcaRuntimeService } from '../../../orca-runtime'
+import type { RuntimeBotsPart } from '../../../agent-session/runtime-bots-part'
+import type { RuntimeHostPart } from '../../../construction/runtime-host-part'
 import type { RuntimeBrowserPart } from '../../../browser/runtime-browser-part'
 import {
   DEVICE_REGISTRY_UNAVAILABLE_GUIDANCE,
@@ -26,8 +27,12 @@ type HostPairingIdentityDeps = {
   userDataPath: string
   pairingUserDataPath?: string
   enableWebSocket: boolean
-  runtime: Pick<OrcaRuntimeService, 'bots' | 'phoneAccess' | 'getRuntimeId'> & {
-    parts: { browser: Pick<RuntimeBrowserPart, 'republishClientHostedBrowserRows'> }
+  runtime: {
+    parts: {
+      bots: Pick<RuntimeBotsPart, 'records' | 'phoneAccess'>
+      host: Pick<RuntimeHostPart, 'getRuntimeId'>
+      browser: Pick<RuntimeBrowserPart, 'republishClientHostedBrowserRows'>
+    }
   }
   pairedDevicesChanged: (change: PairedDevicesChange) => void
 }
@@ -75,12 +80,12 @@ export class HostPairingIdentity {
 
   publishDescriptor(descriptor: RuntimeHostDescriptor | null): void {
     this.descriptor = descriptor
-    publishHostDescriptor(this.deps.runtime.getRuntimeId(), descriptor)
+    publishHostDescriptor(this.deps.runtime.parts.host.getRuntimeId(), descriptor)
   }
 
   withdrawDescriptor(): void {
     if (this.descriptor) {
-      publishHostDescriptor(this.deps.runtime.getRuntimeId(), null)
+      publishHostDescriptor(this.deps.runtime.parts.host.getRuntimeId(), null)
     }
   }
 
@@ -149,8 +154,8 @@ export class HostPairingIdentity {
         // Off, no teammate's device signs in or acts; its row stays stored.
         (device) =>
           teamSharingOn() &&
-          botSharedWithAccount(runtime.bots.list(), device) &&
-          !runtime.phoneAccess?.teammates.hasEnded(device.accountPhone?.sessionId ?? '')
+          botSharedWithAccount(runtime.parts.bots.records.list(), device) &&
+          !runtime.parts.bots.phoneAccess?.teammates.hasEnded(device.accountPhone?.sessionId ?? '')
       ),
       e2eeKeypair
     }

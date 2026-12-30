@@ -39,8 +39,8 @@ export type TerminalRpcResults = {
   'terminal.closeAll': RuntimeWorktreeTerminalCloseResult
   'terminal.closeTab': { close: RuntimeTerminalClose }
   'terminal.create': WindowTabCreateReply & { frameSeq?: number }
-  'terminal.ensureAgentSession': RuntimeEnsureAgentSessionResult
   'terminal.createAgentSession': RuntimeCreateAgentSessionResult
+  'terminal.ensureAgentSession': RuntimeEnsureAgentSessionResult
   'terminal.focus': { focus: RuntimeTerminalFocus }
   'terminal.inferCodexQuestionSkip': { applied: boolean }
   'terminal.inspectProcess': { process: TerminalProcessInspection }
@@ -48,6 +48,7 @@ export type TerminalRpcResults = {
   'terminal.list': RuntimeTerminalListResult | RuntimeTerminalListResultWithoutPreview
   'terminal.read': { terminal: RuntimeTerminalRead }
   'terminal.readKittyFile': TerminalKittyFileResult
+  'terminal.recoverPane': { terminal: RuntimeTerminalResolvePane }
   'terminal.rename': { rename: RuntimeTerminalRename }
   'terminal.resolveActive': { handle: string }
   'terminal.resolveIdentity': { identity: { handle: string; live: boolean } }
